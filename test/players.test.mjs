@@ -1,66 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playGame, makeRng } from '../js/engine.js';
-import {
-  DEFAULT_PROFILE, MBTI_TYPES, mbtiProfile, fromProfile, CAUTION,
-} from '../js/strategies.js';
-import { parsePrompt, chips, PRESETS, VOCAB } from '../js/prompt.js';
+import { fromProfile, fromId, plainRules, pocket, points } from '../js/strategies.js';
 import { recordGame, winChances, survival } from '../js/replay.js';
 
-const preset = (name) => parsePrompt(PRESETS.find((p) => p.name === name).prompt).profile;
-const table = (...names) => names.map((n) => fromProfile(preset(n)));
-
-test('an empty description is the default player', () => {
-  const { profile, from } = parsePrompt('');
-  assert.deepEqual(profile, DEFAULT_PROFILE);
-  assert.deepEqual(from, {});
-  assert.ok(chips(profile, from).every((c) => c.quote === null));
-});
-
-test('each MBTI preset parses to exactly that type', () => {
-  for (const type of MBTI_TYPES) {
-    assert.deepEqual(preset(type), { ...DEFAULT_PROFILE, ...mbtiProfile(type) }, type);
-  }
-});
-
-test('character presets set the dials they describe', () => {
-  const has = (name, part) => {
-    const profile = preset(name);
-    for (const [k, v] of Object.entries(part)) assert.equal(profile[k], v, `${name}: ${k}`);
-  };
-  has('The Shark', { stop: 'odds', counts: true, scoreboard: true, caution: CAUTION.P, actions: 'ruthless' });
-  has('The Accountant', { stop: 'odds', counts: true, scoreboard: false, caution: 1, actions: 'gentle' });
-  has('The Daredevil', { stop: 'never' });
-  has('The Worrier', { caution: 2.5, actions: 'gentle', scoreboard: false });
-  has('The Hothead', { caution: CAUTION.P, actions: 'ruthless', tilt: 'bolder' });
-  has('The Dreamer', { counts: false, chase7: true, actions: 'gentle' });
-  has('The Comeback Kid', { scoreboard: true, comeback: true, caution: 1 });
-  has('Grandma', { stop: 'points', limit: 20, actions: 'gentle' });
-  has('The Rookie', { stop: 'cards', limit: 3 });
-  has('Coin Flipper', { stop: 'coin' });
-  has('Stay at 25', { stop: 'points', limit: 25 });
-  has('Risk cap', { stop: 'risk', limit: 25, counts: true });
-  has('Odds player', { stop: 'odds', counts: false, caution: 1 });
-});
-
-test('every phrase in the vocabulary table sets what it says', () => {
-  for (const { dial, examples } of VOCAB) {
-    for (const [text, expected] of examples) {
-      const { profile, from } = parsePrompt(text);
-      for (const [k, v] of Object.entries(expected)) assert.equal(profile[k], v, `${dial}: "${text}" ${k}`);
-      assert.ok(Object.keys(from).length > 0, `${dial}: "${text}" was not recognised`);
-    }
-  }
-});
-
-test('negations are read before the words they negate', () => {
-  assert.equal(parsePrompt('Never counts cards.').profile.counts, false);
-  assert.equal(parsePrompt('Ignores the scoreboard.').profile.scoreboard, false);
-  assert.equal(parsePrompt('Would never attack anyone.').profile.actions, 'gentle');
-});
+const table = (...ids) => ids.map(fromId);
 
 test('the explanation agrees with the decision at every choice', () => {
-  const names = PRESETS.filter((p) => p.name !== 'Coin Flipper').map((p) => p.name);
+  const names = [...plainRules().map((r) => r.id).filter((id) => id !== 'coin'), 'points-28', 'odds'];
   let checked = 0;
   for (let i = 0; i + 4 <= names.length; i += 4) {
     const seats = table(...names.slice(i, i + 4));
@@ -78,7 +25,7 @@ test('the explanation agrees with the decision at every choice', () => {
 });
 
 test('a recorded game marks who is about to choose, and what they then do', () => {
-  const seats = table('The Shark', 'The Accountant', 'The Hothead', 'Grandma');
+  const seats = table('watcher', 'counter', 'points-28', 'points-20');
   const rec = recordGame(seats, ['A', 'B', 'C', 'D'], 42);
   let choices = 0;
   rec.frames.forEach((f, i) => {
@@ -108,7 +55,7 @@ test('win chances sum to one, start near even for equal players, and end on the 
 });
 
 test('surviving more cards is never likelier than surviving fewer', () => {
-  const rec = recordGame(table('The Daredevil', 'The Shark', 'Grandma'), ['A', 'B', 'C'], 9);
+  const rec = recordGame(table('never', 'watcher', 'points-20'), ['A', 'B', 'C'], 9);
   for (const f of rec.frames) {
     f.players.forEach((p, seat) => {
       if (p.status !== 'active' || p.count === 0) return;
@@ -116,5 +63,27 @@ test('surviving more cards is never likelier than surviving fewer', () => {
       assert.ok(s.through[0] >= s.through[1] && s.through[1] >= s.through[2]);
       if (!p.second) assert.ok(Math.abs(s.through[0] - (1 - p.risk)) < 0.08);
     });
+  }
+});
+
+test('pocket rules move the line only in the situations they name', () => {
+  const rule = pocket({ line: 28, urgent: 40, six: 45 });
+  const me = { total: 100, sum: 30, plus: 0, x2: false, count: 4, second: false, status: 'active' };
+  const at = (rival, part = {}) => {
+    const p = { ...me, ...part };
+    return rule.decide({ players: [p, { total: rival, status: 'active' }] }, p);
+  };
+  assert.equal(at(100), false);
+  assert.equal(at(180), true); // a rival is one round from winning
+  assert.equal(at(180, { total: 190 }), false); // but not when already ahead of them
+  assert.equal(at(100, { count: 6, sum: 40 }), true);
+  assert.equal(at(100, { sum: 60, second: true }), true);
+  assert.equal(at(100, { sum: 27 }), true);
+});
+
+test('a bare pocket rule plays exactly like banking at the same line', () => {
+  for (let s = 0; s < 50; s++) {
+    const totals = (hero) => playGame([hero, points(25), points(25)], makeRng(s)).game.players.map((p) => p.total);
+    assert.deepEqual(totals(pocket({ line: 25 })), totals(points(25)));
   }
 });

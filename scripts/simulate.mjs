@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { playGame, makeRng, handScore, unseen } from '../js/engine.js';
 import {
-  plainRules, personas, points, counter, never, fromId, fromProfile, hitOdds, MBTI_TYPES, CAUTION,
+  plainRules, points, counter, never, fromId, fromProfile, hitOdds, CAUTION,
 } from '../js/strategies.js';
 
 const SEED = 7;
@@ -133,28 +133,7 @@ const out = { meta: { seed: SEED, tableSize: TABLE } };
   }
 }
 
-// 5. MBTI league.
-{
-  const n = games(1200000);
-  const roster = personas();
-  const { wins, seen } = league(roster, n, SEED + 400);
-  const rows = roster.map((s) => ({ type: s.id, blurb: s.blurb, games: seen.get(s.id), ...rate(wins.get(s.id), seen.get(s.id)) }));
-  const letters = ['EI', 'SN', 'TF', 'JP'].map((pair, axis) => {
-    const pool = (letter) => {
-      let w = 0; let g = 0;
-      for (const t of MBTI_TYPES) if (t[axis] === letter) { w += wins.get(t); g += seen.get(t); }
-      return rate(w, g);
-    };
-    const a = pool(pair[0]); const b = pool(pair[1]);
-    return {
-      a: pair[0], b: pair[1], aRate: a.rate, bRate: b.rate,
-      diff: round(a.rate - b.rate), se: round(Math.hypot(a.se, b.se)),
-    };
-  });
-  out.mbti = { games: n, rows, letters };
-}
-
-// 6. Chance the next number card is a duplicate, by number cards already held.
+// 5. Chance the next number card is a duplicate, by number cards already held.
 {
   const n = games(30000);
   const rng = makeRng(SEED + 500);
@@ -172,7 +151,7 @@ const out = { meta: { seed: SEED, tableSize: TABLE } };
   };
 }
 
-// 7. Luck and skill: how often does the better player come out on top of a
+// 6. Luck and skill: how often does the better player come out on top of a
 // series of k games? Ties for most wins are shared.
 {
   const n = games(400000);
@@ -196,15 +175,15 @@ const out = { meta: { seed: SEED, tableSize: TABLE } };
   out.series = { games: n, hero: hero.name, rival: rival.name, rows };
 }
 
-// 8. What each habit is worth: an odds player with one habit changed, against
+// 7. What each habit is worth: an odds player with one habit changed, against
 // three plain odds players.
 {
   const n = games(150000);
   const habits = [
     ['counts', { counts: true }],
     ['scoreboard', { scoreboard: true }],
-    ['bold', { caution: CAUTION.P }],
-    ['careful', { caution: CAUTION.J }],
+    ['bold', { caution: CAUTION.bold }],
+    ['careful', { caution: CAUTION.careful }],
     ['gentle', { actions: 'gentle' }],
     ['tilt', { tilt: 'bolder' }],
     ['gunshy', { tilt: 'careful' }],
@@ -218,7 +197,7 @@ const out = { meta: { seed: SEED, tableSize: TABLE } };
   };
 }
 
-// 9. The hit-or-stay card: average points gained by one more card, by number
+// 8. The hit-or-stay card: average points gained by one more card, by number
 // cards held and hand total. Hands with a modifier or a Second Chance are left
 // out so the grid reads cleanly.
 {
@@ -253,7 +232,7 @@ out.meta.totalGames = out.sweep.games * out.sweep.rows.length
   + out.sameRule.games * out.sameRule.rows.length
   + out.league.games
   + out.caution.games * out.caution.rows.length
-  + out.mbti.games + out.duplicates.games + out.series.games
+  + out.duplicates.games + out.series.games
   + out.habits.games * out.habits.rows.length + out.card.games;
 mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../data/results.json', import.meta.url), `${JSON.stringify(out, null, 1)}\n`);

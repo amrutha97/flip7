@@ -1,10 +1,10 @@
 // The Playbook page: every heuristic the simulations support, written up in
 // the order it would be used at the table. The numbers are read from
 // data/results.json, so the words cannot drift from the data.
-import { lineChart, divergingBars, esc } from './charts.js';
-import { loadResults } from './data.js';
-import { MOOD, CHASE_FROM, CAUTION } from './strategies.js';
-import { VOCAB } from './prompt.js';
+import { lineChart, divergingBars } from './charts.js';
+import { loadResults, loadHeuristics } from './data.js';
+import { MOOD, CHASE_FROM } from './strategies.js';
+import { takeaways, readings } from './takeaways.js';
 import { FLIP7_BONUS, TARGET } from './engine.js';
 
 const pc = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -68,13 +68,14 @@ function heatmap(card) {
 
 export async function renderPlaybook(root) {
   const d = await loadResults(root);
-  if (!d) return;
+  const h = await loadHeuristics(root);
+  if (!d || !h) return;
+  const best = readings(h).forWins;
 
   const league = Object.fromEntries(d.league.rows.map((r) => [r.id, r]));
   const habit = Object.fromEntries(d.habits.rows.map((r) => [r.key, r]));
   const caution = Object.fromEntries(d.caution.rows.map((r) => [r.caution, r]));
   const series = Object.fromEntries(d.series.rows.map((r) => [r.k, r]));
-  const letters = Object.fromEntries(d.mbti.letters.map((l) => [l.a + l.b, l]));
   const delta = (key) => (habit[key].rate - PAR) * 100;
   const pts = (key) => Math.abs(delta(key)).toFixed(1);
   const stay25 = league['points-25'];
@@ -88,8 +89,6 @@ export async function renderPlaybook(root) {
   const line = Math.max(...lines);
   const sameLine = lines.every((x) => x === line);
   const lineSix = breakEven(byHeld[6], bucket);
-  const at = (held, total) => byHeld[held].cells.find((c) => c.col === total / bucket);
-  const riskAtLine = at(3, line).risk;
   const flipThreeCap = 1 - 0.5 ** (1 / 3); // per-card risk at which three cards are a coin toss
   const dupAtChase = d.duplicates.rows.find((r) => r.held === CHASE_FROM).chance;
   const ladder = [
@@ -102,33 +101,12 @@ export async function renderPlaybook(root) {
   root.innerHTML = `
     <h1>The Flip 7 <em>playbook</em></h1>
     <p class="lede">
-      Every rule of thumb the simulations support, in the order you would use it at the table,
-      with the chart that backs each one. The numbers come from
-      ${(d.meta.totalGames / 1e6).toFixed(1)} million simulated games.
+      What to do at the table, what each rule is worth, and the charts behind them, from
+      ${Math.round((d.meta.totalGames + h.meta.totalGames) / 1e6)} million simulated games.
     </p>
 
-    <h2>Seven rules, in order</h2>
-    <ol class="rules">
-      <li><div><b>An empty hand or a Second Chance means hit.</b>
-        <span>With no number cards nothing can bust, and a Second Chance absorbs the next duplicate.
-        Either way the card is free.</span></div></li>
-      <li><div><b>Below ${line} points, hit. At ${line} or more, bank.</b>
-        <span>One more card is worth about ${signed(at(3, 10).ev, 0)} points with a hand of around 10,
-        ${signed(at(3, line - bucket).ev, 0)} just under ${line} and ${signed(at(3, line).ev, 0)} just over.</span></div></li>
-      <li><div><b>Your bust risk is about your number-card total, read as a percent.</b>
-        <span>A hand of ${line} to ${line + bucket - 1} in number cards busts on the next card about
-        ${whole(riskAtLine)} of the time.</span></div></li>
-      <li><div><b>With six number cards, keep going until ${lineSix}.</b>
-        <span>The seventh different number pays ${FLIP7_BONUS} extra points, which moves the line.</span></div></li>
-      <li><div><b>When in doubt, lean bold.</b>
-        <span>Leaning bold gained ${pts('bold')} points of win rate. Leaning careful by the same
-        amount lost ${pts('careful')}.</span></div></li>
-      <li><div><b>In the final round, play the scoreboard.</b>
-        <span>If a rival has banked a winning score, staying loses for certain, so keep flipping.
-        If you have already won, stop.</span></div></li>
-      <li><div><b>Freeze the leader. Give Flip Three to the biggest hand.</b>
-        <span>Going easy with the action cards cost ${pts('gentle')} points of win rate.</span></div></li>
-    </ol>
+    <h2>The rules worth remembering</h2>
+    ${takeaways(d, h)}
 
     ${section('Hit or stay', `The line sits at ${line}, however many cards it took`, `
       <p>
@@ -145,7 +123,8 @@ export async function renderPlaybook(root) {
         ${sameLine
     ? `Read along any row from three cards to five and the sign flips in the same place, at ${line} points.`
     : `From three cards to five, the sign flips between ${Math.min(...lines)} and ${line} points.`}
-        How many cards it took to get there makes little difference. One or two number cards
+        How many cards it took to get there makes little difference. This is the line for points. The
+        line that wins the most games is a little higher, at ${best.line}. One or two number cards
         cannot add up to ${line}, so those rows are green all the way across.
       </p>
       <p>
@@ -183,7 +162,7 @@ export async function renderPlaybook(root) {
         ${stay25.pointsPerRound.toFixed(1)} points a round against ${counter.pointsPerRound.toFixed(1)}
         for the card counter. Banking at ${line + bucket} scores less
         (${league[`points-${line + bucket}`].pointsPerRound.toFixed(1)} a round) and wins slightly
-        more often (${pc(league[`points-${line + bucket}`].rate)}), which is rule 5 at work. The
+        more often (${pc(league[`points-${line + bucket}`].rate)}), because only first place counts. The
         <a href="#findings">Findings</a> page has all fifteen rules.
       </p>
     `)}
@@ -242,18 +221,13 @@ export async function renderPlaybook(root) {
         <b>Flip Three</b> forces three cards in a row. Give it to the hand likeliest to bust,
         which is the one with the biggest number total. If every hand is small, take it yourself.
         A hand gets through three cards more often than not while its bust risk is under
-        ${whole(flipThreeCap)} a card, which by rule 3 is a number total of about
+        ${whole(flipThreeCap)} a card, which is a number total of about
         ${Math.round(flipThreeCap * 100)}.
       </p>
       <p>
         <b>Second Chance</b> absorbs one duplicate, so the next card is free and always worth
         taking. Nobody can hold two. A spare has to be passed on, and the player furthest behind
         is the safest place for it.
-      </p>
-      <p>
-        Among the sixteen MBTI personalities, the eight who use these cards ruthlessly have a
-        win rate ${(Math.abs(letters.TF.diff) * 100).toFixed(1)} points higher than the eight who
-        are gentle with them.
       </p>
     `)}
 
@@ -281,30 +255,6 @@ export async function renderPlaybook(root) {
         ${pc(series[1].chance)} of single games, where an even share is 25%. Over a series, the
         chance that it finishes with the most wins is ${whole(series[10].chance)} after 10 games
         and ${whole(series[50].chance)} after 50. One evening says very little about who played well.
-      </p>
-    `)}
-
-    ${section('Write your own', 'What a description can change', `
-      <p>
-        On the <a href="#play">live table</a>, each player is a sentence or two. The words are
-        matched against a list of phrases, and each match sets one of these dials. Anything
-        not mentioned stays at its default: an even-handed odds player who does not count cards,
-        ignores the scoreboard and is ruthless with action cards.
-      </p>
-      <div class="heat-wrap">
-        <table class="vocab">
-          <thead><tr><th>Dial</th><th>What it does</th><th>Words that set it</th></tr></thead>
-          <tbody>
-            ${VOCAB.map((v) => `<tr><td>${esc(v.dial)}</td><td>${esc(v.does)}</td>
-              <td>${v.examples.map(([text]) => esc(text)).join('<br>')}</td></tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-      <p class="caption">
-        After a bust, "bolder" multiplies caution by ${MOOD.bolder} for a round and "careful" by
-        ${MOOD.careful}. A player who presses when behind multiplies it by ${MOOD.behind} when
-        ${MOOD.gap} or more points behind the leader, and by ${MOOD.ahead} when that far ahead.
-        The MBTI letters J and P set caution to ${CAUTION.J} and ${CAUTION.P.toFixed(2)}.
       </p>
     `)}`;
 

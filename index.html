@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Flip 7 Lab</title>
-  <meta name="description" content="Describe how each player thinks, watch them play the card game Flip 7, and see every probability move card by card. Plus a strategy playbook from six million simulated games.">
+  <meta name="description" content="When should you stop in Flip 7? Watch identical players with different stopping points play it out in 3D, with a thesis tested on millions of simulated games.">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -22,11 +22,11 @@
   <main>
     <section id="play" class="view">
       <div class="hero">
-        <h1>Describe the players. <em>Watch the odds move.</em></h1>
+        <h1>One question: <em>when do you stop?</em></h1>
         <p class="lede">
-          Flip 7 is a press-your-luck card game: keep flipping number cards for points, but flip a
-          number you already hold and the round is worth nothing. First past 200 wins. Write how
-          each player thinks, and every chart below follows the game card by card.
+          In Flip 7 you keep flipping number cards for points, but flip a number you already hold and
+          the round is worth nothing. First to 200 wins. These players are identical except for the
+          score they stop at. Move their lines and watch what it changes.
         </p>
       </div>
 
@@ -54,11 +54,38 @@
           <div id="scene" class="scene" role="img" aria-label="The game table in 3D. The hands are listed below."></div>
           <div class="scene-foot">
             <p class="fine">
-              Drag to look around, or select a hand to follow it. Mats redden as the bust risk rises.
+              Drag to look around, or select a hand to follow it. The bar in front
+              of each hand climbs towards the flag where that player stops. Mats redden as the bust risk rises.
               Each chip is about 10 points: solid is banked, faded is at risk this round. The gold ring marks 200.
             </p>
             <button id="reset-view" type="button">Reset view</button>
           </div>
+        </div>
+      </div>
+
+      <div class="panel lines">
+        <div class="section-head">
+          <h3>Where each player stops</h3>
+          <div class="actions">
+            <button id="add" type="button">Add a player</button>
+            <button id="restore" type="button">Reset lines</button>
+          </div>
+        </div>
+        <div id="seats" class="seats"></div>
+        <p class="fine">Moving a line replays the same shuffle, so any difference comes from the line.</p>
+      </div>
+
+      <div id="land-box" class="panel">
+        <h3>What one more card is worth</h3>
+        <div id="landscape" class="scene" role="img" aria-label="A 3D landscape of the average value of one more card, by cards held and hand total."></div>
+        <div class="scene-foot">
+          <p class="fine">
+            Each column is a hand. Above the water, another card gains points on average; below it,
+            it loses them. The balls are the hands in play, placed by their number cards, and the
+            coloured fences are the players' lines. A bust sinks.
+            The tower near 30 is six cards, one short of the Flip 7 bonus.
+          </p>
+          <button id="reset-land" type="button">Reset view</button>
         </div>
       </div>
 
@@ -108,19 +135,6 @@
           </div>
         </div>
       </div>
-
-      <div class="section-head">
-        <h2>The players</h2>
-        <div class="actions">
-          <button id="add" type="button">Add a player</button>
-          <button id="shuffle" type="button">Shuffle personalities</button>
-        </div>
-      </div>
-      <div id="seats" class="seats"></div>
-      <p class="fine">
-        Descriptions are matched against a list of phrases in your browser. No AI model reads them.
-        A dark tag came from your words, shown in quotes. A plain tag is a default.
-      </p>
     </section>
 
     <section id="playbook" class="view prose" hidden></section>

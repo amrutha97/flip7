@@ -1,0 +1,652 @@
+{
+ "meta": {
+  "seed": 77,
+  "totalGames": 30000000
+ },
+ "line": [
+  {
+   "line": 12,
+   "games": 400000,
+   "rate": 0.0409,
+   "se": 0.0003,
+   "pointsPerRound": 16.17
+  },
+  {
+   "line": 14,
+   "games": 400000,
+   "rate": 0.0741,
+   "se": 0.0004,
+   "pointsPerRound": 17.43
+  },
+  {
+   "line": 16,
+   "games": 400000,
+   "rate": 0.1016,
+   "se": 0.0005,
+   "pointsPerRound": 18.12
+  },
+  {
+   "line": 18,
+   "games": 400000,
+   "rate": 0.1379,
+   "se": 0.0005,
+   "pointsPerRound": 18.8
+  },
+  {
+   "line": 20,
+   "games": 400000,
+   "rate": 0.1792,
+   "se": 0.0006,
+   "pointsPerRound": 19.37
+  },
+  {
+   "line": 22,
+   "games": 400000,
+   "rate": 0.2156,
+   "se": 0.0007,
+   "pointsPerRound": 19.75
+  },
+  {
+   "line": 24,
+   "games": 400000,
+   "rate": 0.2399,
+   "se": 0.0007,
+   "pointsPerRound": 19.89
+  },
+  {
+   "line": 26,
+   "games": 400000,
+   "rate": 0.2552,
+   "se": 0.0007,
+   "pointsPerRound": 19.97
+  },
+  {
+   "line": 28,
+   "games": 400000,
+   "rate": 0.2639,
+   "se": 0.0007,
+   "pointsPerRound": 19.87
+  },
+  {
+   "line": 30,
+   "games": 400000,
+   "rate": 0.2631,
+   "se": 0.0007,
+   "pointsPerRound": 19.6
+  },
+  {
+   "line": 32,
+   "games": 400000,
+   "rate": 0.2551,
+   "se": 0.0007,
+   "pointsPerRound": 19.21
+  },
+  {
+   "line": 34,
+   "games": 400000,
+   "rate": 0.2448,
+   "se": 0.0007,
+   "pointsPerRound": 18.73
+  },
+  {
+   "line": 36,
+   "games": 400000,
+   "rate": 0.2336,
+   "se": 0.0007,
+   "pointsPerRound": 18.24
+  },
+  {
+   "line": 38,
+   "games": 400000,
+   "rate": 0.2192,
+   "se": 0.0007,
+   "pointsPerRound": 17.62
+  },
+  {
+   "line": 40,
+   "games": 400000,
+   "rate": 0.2003,
+   "se": 0.0006,
+   "pointsPerRound": 16.93
+  },
+  {
+   "line": 42,
+   "games": 400000,
+   "rate": 0.1849,
+   "se": 0.0006,
+   "pointsPerRound": 16.22
+  },
+  {
+   "line": 44,
+   "games": 400000,
+   "rate": 0.1698,
+   "se": 0.0006,
+   "pointsPerRound": 15.54
+  }
+ ],
+ "tableSize": [
+  {
+   "players": 2,
+   "line": 20,
+   "games": 200000,
+   "rate": 0.4409,
+   "se": 0.0011,
+   "pointsPerRound": 19.47
+  },
+  {
+   "players": 2,
+   "line": 23,
+   "games": 200000,
+   "rate": 0.4864,
+   "se": 0.0011,
+   "pointsPerRound": 20.09
+  },
+  {
+   "players": 2,
+   "line": 26,
+   "games": 200000,
+   "rate": 0.5019,
+   "se": 0.0011,
+   "pointsPerRound": 20.25
+  },
+  {
+   "players": 2,
+   "line": 29,
+   "games": 200000,
+   "rate": 0.496,
+   "se": 0.0011,
+   "pointsPerRound": 20.06
+  },
+  {
+   "players": 2,
+   "line": 32,
+   "games": 200000,
+   "rate": 0.4672,
+   "se": 0.0011,
+   "pointsPerRound": 19.46
+  },
+  {
+   "players": 2,
+   "line": 35,
+   "games": 200000,
+   "rate": 0.4303,
+   "se": 0.0011,
+   "pointsPerRound": 18.67
+  },
+  {
+   "players": 2,
+   "line": 38,
+   "games": 200000,
+   "rate": 0.3879,
+   "se": 0.0011,
+   "pointsPerRound": 17.74
+  },
+  {
+   "players": 3,
+   "line": 20,
+   "games": 200000,
+   "rate": 0.2614,
+   "se": 0.001,
+   "pointsPerRound": 19.41
+  },
+  {
+   "players": 3,
+   "line": 23,
+   "games": 200000,
+   "rate": 0.3136,
+   "se": 0.001,
+   "pointsPerRound": 19.96
+  },
+  {
+   "players": 3,
+   "line": 26,
+   "games": 200000,
+   "rate": 0.3401,
+   "se": 0.0011,
+   "pointsPerRound": 20.12
+  },
+  {
+   "players": 3,
+   "line": 29,
+   "games": 200000,
+   "rate": 0.3417,
+   "se": 0.0011,
+   "pointsPerRound": 19.92
+  },
+  {
+   "players": 3,
+   "line": 32,
+   "games": 200000,
+   "rate": 0.3235,
+   "se": 0.001,
+   "pointsPerRound": 19.35
+  },
+  {
+   "players": 3,
+   "line": 35,
+   "games": 200000,
+   "rate": 0.3036,
+   "se": 0.001,
+   "pointsPerRound": 18.65
+  },
+  {
+   "players": 3,
+   "line": 38,
+   "games": 200000,
+   "rate": 0.2731,
+   "se": 0.001,
+   "pointsPerRound": 17.75
+  },
+  {
+   "players": 4,
+   "line": 20,
+   "games": 200000,
+   "rate": 0.1769,
+   "se": 0.0009,
+   "pointsPerRound": 19.34
+  },
+  {
+   "players": 4,
+   "line": 23,
+   "games": 200000,
+   "rate": 0.23,
+   "se": 0.0009,
+   "pointsPerRound": 19.87
+  },
+  {
+   "players": 4,
+   "line": 26,
+   "games": 200000,
+   "rate": 0.2557,
+   "se": 0.001,
+   "pointsPerRound": 19.95
+  },
+  {
+   "players": 4,
+   "line": 29,
+   "games": 200000,
+   "rate": 0.2653,
+   "se": 0.001,
+   "pointsPerRound": 19.78
+  },
+  {
+   "players": 4,
+   "line": 32,
+   "games": 200000,
+   "rate": 0.2558,
+   "se": 0.001,
+   "pointsPerRound": 19.21
+  },
+  {
+   "players": 4,
+   "line": 35,
+   "games": 200000,
+   "rate": 0.2397,
+   "se": 0.001,
+   "pointsPerRound": 18.51
+  },
+  {
+   "players": 4,
+   "line": 38,
+   "games": 200000,
+   "rate": 0.2181,
+   "se": 0.0009,
+   "pointsPerRound": 17.6
+  },
+  {
+   "players": 5,
+   "line": 20,
+   "games": 200000,
+   "rate": 0.1357,
+   "se": 0.0008,
+   "pointsPerRound": 19.33
+  },
+  {
+   "players": 5,
+   "line": 23,
+   "games": 200000,
+   "rate": 0.1799,
+   "se": 0.0009,
+   "pointsPerRound": 19.78
+  },
+  {
+   "players": 5,
+   "line": 26,
+   "games": 200000,
+   "rate": 0.2075,
+   "se": 0.0009,
+   "pointsPerRound": 19.85
+  },
+  {
+   "players": 5,
+   "line": 29,
+   "games": 200000,
+   "rate": 0.2161,
+   "se": 0.0009,
+   "pointsPerRound": 19.59
+  },
+  {
+   "players": 5,
+   "line": 32,
+   "games": 200000,
+   "rate": 0.2108,
+   "se": 0.0009,
+   "pointsPerRound": 19.06
+  },
+  {
+   "players": 5,
+   "line": 35,
+   "games": 200000,
+   "rate": 0.2015,
+   "se": 0.0009,
+   "pointsPerRound": 18.37
+  },
+  {
+   "players": 5,
+   "line": 38,
+   "games": 200000,
+   "rate": 0.1867,
+   "se": 0.0009,
+   "pointsPerRound": 17.52
+  },
+  {
+   "players": 6,
+   "line": 20,
+   "games": 200000,
+   "rate": 0.1082,
+   "se": 0.0007,
+   "pointsPerRound": 19.31
+  },
+  {
+   "players": 6,
+   "line": 23,
+   "games": 200000,
+   "rate": 0.1479,
+   "se": 0.0008,
+   "pointsPerRound": 19.7
+  },
+  {
+   "players": 6,
+   "line": 26,
+   "games": 200000,
+   "rate": 0.172,
+   "se": 0.0008,
+   "pointsPerRound": 19.74
+  },
+  {
+   "players": 6,
+   "line": 29,
+   "games": 200000,
+   "rate": 0.1844,
+   "se": 0.0009,
+   "pointsPerRound": 19.5
+  },
+  {
+   "players": 6,
+   "line": 32,
+   "games": 200000,
+   "rate": 0.1822,
+   "se": 0.0009,
+   "pointsPerRound": 18.92
+  },
+  {
+   "players": 6,
+   "line": 35,
+   "games": 200000,
+   "rate": 0.1756,
+   "se": 0.0009,
+   "pointsPerRound": 18.24
+  },
+  {
+   "players": 6,
+   "line": 38,
+   "games": 200000,
+   "rate": 0.1628,
+   "se": 0.0008,
+   "pointsPerRound": 17.39
+  }
+ ],
+ "behind": [
+  {
+   "line": 20,
+   "games": 400000,
+   "rate": 0.2403,
+   "se": 0.0007,
+   "pointsPerRound": 19.79
+  },
+  {
+   "line": 25,
+   "games": 400000,
+   "rate": 0.25,
+   "se": 0.0007,
+   "pointsPerRound": 19.97
+  },
+  {
+   "line": 30,
+   "games": 400000,
+   "rate": 0.2527,
+   "se": 0.0007,
+   "pointsPerRound": 19.86
+  },
+  {
+   "line": 35,
+   "games": 400000,
+   "rate": 0.2556,
+   "se": 0.0007,
+   "pointsPerRound": 19.54
+  },
+  {
+   "line": 40,
+   "games": 400000,
+   "rate": 0.2556,
+   "se": 0.0007,
+   "pointsPerRound": 19.05
+  },
+  {
+   "line": 45,
+   "games": 400000,
+   "rate": 0.2528,
+   "se": 0.0007,
+   "pointsPerRound": 18.48
+  },
+  {
+   "line": 50,
+   "games": 400000,
+   "rate": 0.2514,
+   "se": 0.0007,
+   "pointsPerRound": 17.95
+  }
+ ],
+ "ahead": [
+  {
+   "line": 10,
+   "games": 400000,
+   "rate": 0.2453,
+   "se": 0.0007,
+   "pointsPerRound": 19.84
+  },
+  {
+   "line": 15,
+   "games": 400000,
+   "rate": 0.2502,
+   "se": 0.0007,
+   "pointsPerRound": 19.91
+  },
+  {
+   "line": 20,
+   "games": 400000,
+   "rate": 0.2501,
+   "se": 0.0007,
+   "pointsPerRound": 19.96
+  },
+  {
+   "line": 25,
+   "games": 400000,
+   "rate": 0.2497,
+   "se": 0.0007,
+   "pointsPerRound": 19.96
+  },
+  {
+   "line": 30,
+   "games": 400000,
+   "rate": 0.2481,
+   "se": 0.0007,
+   "pointsPerRound": 19.96
+  },
+  {
+   "line": 35,
+   "games": 400000,
+   "rate": 0.2455,
+   "se": 0.0007,
+   "pointsPerRound": 19.94
+  }
+ ],
+ "urgent": [
+  {
+   "line": 25,
+   "games": 400000,
+   "rate": 0.2492,
+   "se": 0.0007,
+   "pointsPerRound": 19.97
+  },
+  {
+   "line": 30,
+   "games": 400000,
+   "rate": 0.2585,
+   "se": 0.0007,
+   "pointsPerRound": 19.94
+  },
+  {
+   "line": 35,
+   "games": 400000,
+   "rate": 0.2649,
+   "se": 0.0007,
+   "pointsPerRound": 19.81
+  },
+  {
+   "line": 40,
+   "games": 400000,
+   "rate": 0.2664,
+   "se": 0.0007,
+   "pointsPerRound": 19.64
+  },
+  {
+   "line": 45,
+   "games": 400000,
+   "rate": 0.2635,
+   "se": 0.0007,
+   "pointsPerRound": 19.43
+  },
+  {
+   "line": 50,
+   "games": 400000,
+   "rate": 0.261,
+   "se": 0.0007,
+   "pointsPerRound": 19.28
+  },
+  {
+   "line": 60,
+   "games": 400000,
+   "rate": 0.254,
+   "se": 0.0007,
+   "pointsPerRound": 19.08
+  }
+ ],
+ "six": [
+  {
+   "line": 25,
+   "games": 400000,
+   "rate": 0.2504,
+   "se": 0.0007,
+   "pointsPerRound": 19.97
+  },
+  {
+   "line": 30,
+   "games": 400000,
+   "rate": 0.2501,
+   "se": 0.0007,
+   "pointsPerRound": 19.97
+  },
+  {
+   "line": 35,
+   "games": 400000,
+   "rate": 0.2518,
+   "se": 0.0007,
+   "pointsPerRound": 19.99
+  },
+  {
+   "line": 40,
+   "games": 400000,
+   "rate": 0.2524,
+   "se": 0.0007,
+   "pointsPerRound": 20.01
+  },
+  {
+   "line": 45,
+   "games": 400000,
+   "rate": 0.2528,
+   "se": 0.0007,
+   "pointsPerRound": 19.98
+  }
+ ],
+ "experts": [
+  {
+   "id": "odds",
+   "games": 400000,
+   "rate": 0.2729,
+   "se": 0.0007,
+   "pointsPerRound": 20.28
+  },
+  {
+   "id": "counter",
+   "games": 400000,
+   "rate": 0.2987,
+   "se": 0.0007,
+   "pointsPerRound": 20.76
+  },
+  {
+   "id": "watcher",
+   "games": 400000,
+   "rate": 0.3319,
+   "se": 0.0007,
+   "pointsPerRound": 20.33
+  }
+ ],
+ "ladder": [
+  {
+   "name": "line25",
+   "games": 1000000,
+   "rate": 0.2495,
+   "se": 0.0004,
+   "pointsPerRound": 19.97
+  },
+  {
+   "name": "line28",
+   "games": 1000000,
+   "rate": 0.2631,
+   "se": 0.0004,
+   "pointsPerRound": 19.86
+  },
+  {
+   "name": "scoreboard",
+   "games": 1000000,
+   "rate": 0.2969,
+   "se": 0.0005,
+   "pointsPerRound": 19.45
+  },
+  {
+   "name": "urgent",
+   "games": 1000000,
+   "rate": 0.3044,
+   "se": 0.0005,
+   "pointsPerRound": 19.21
+  },
+  {
+   "name": "six",
+   "games": 1000000,
+   "rate": 0.3062,
+   "se": 0.0005,
+   "pointsPerRound": 19.22
+  }
+ ]
+}

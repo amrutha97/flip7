@@ -1,7 +1,6 @@
 // The Findings page. Every number in the text is read from data/results.json,
 // which scripts/simulate.mjs writes, so the words cannot drift from the data.
-import { lineChart, barChart, esc } from './charts.js';
-import { TRAITS, CAUTION } from './strategies.js';
+import { lineChart, barChart } from './charts.js';
 import { loadResults } from './data.js';
 
 const INK = 'var(--bar)';
@@ -9,10 +8,8 @@ const PLOT = 'var(--plot)';
 const ACCENT = 'var(--accent)';
 
 const pc = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
-const gap = (x) => (Math.abs(x) * 100).toFixed(1);
 const num = (n) => n.toLocaleString('en-US');
 const maxOf = (rows, key) => rows.reduce((a, b) => (b[key] > a[key] ? b : a));
-const minOf = (rows, key) => rows.reduce((a, b) => (b[key] < a[key] ? b : a));
 
 const figure = (id, title, caption) => `
   <div class="figure">
@@ -36,12 +33,9 @@ export async function renderFindings(root) {
   const sweep = Object.fromEntries(d.sweep.rows.map((r) => [r.limit, r]));
   const caution = Object.fromEntries(d.caution.rows.map((r) => [r.caution, r]));
   const series = Object.fromEntries(d.series.rows.map((r) => [r.k, r]));
-  const letters = Object.fromEntries(d.mbti.letters.map((l) => [l.a + l.b, l]));
 
   const bestStop = maxOf(d.sweep.rows, 'pointsPerRound');
   const bestCaution = maxOf(d.caution.rows, 'rate');
-  const topType = maxOf(d.mbti.rows, 'rate');
-  const bottomType = minOf(d.mbti.rows, 'rate');
   const dup = d.duplicates.rows;
   const { watcher, counter, odds, never, coin } = league;
   const stay25 = league['points-25'];
@@ -140,32 +134,7 @@ export async function renderFindings(root) {
     `, `The two mistakes are not the same size. Where only first place pays, playing it
       safe was the riskier habit.`)}
 
-    ${finding(5, 'Among the personalities, nerve mattered more than knowledge', `
-      <p>
-        The sixteen types played ${num(d.mbti.games)} games at random tables of four.
-        ${topType.type} wins most often (${pc(topType.rate)}) and ${bottomType.type} least
-        (${pc(bottomType.rate)}).
-      </p>
-      <p>
-        Averaged over the other three letters, P beats J by ${gap(letters.JP.diff)} points of win
-        rate. E beats I by ${gap(letters.EI.diff)}, S beats N by ${gap(letters.SN.diff)}, and T
-        beats F by ${gap(letters.TF.diff)}.
-      </p>
-      <div class="pair">
-        ${figure('f-types', 'Share of games won by each type', 'Darker means more wins. An even share is 25%.')}
-        ${figure('f-letters', 'Win rate gained by each letter, in percentage points', 'Each bar compares the eight types with one letter against the eight with its opposite.')}
-      </div>
-      <p class="caption">
-        This ranks the four switches chosen for this site, not real people. The J and P gap
-        depends on how far the dial is turned: J sits at ${CAUTION.J} and P at
-        ${CAUTION.P.toFixed(2)} on the curve in finding 4, which falls away much faster on the
-        careful side.
-      </p>
-    `, `Counting every card was worth ${gap(letters.SN.diff)} points of win rate. Being too careful cost
-      ${gap(letters.JP.diff)}. And going easy on the other players was the cheapest habit of the
-      four, at ${gap(letters.TF.diff)}.`)}
-
-    ${finding(6, `The better player still loses ${Math.round((1 - single.chance) * 3)} games in 3`, `
+    ${finding(5, `The better player still loses ${Math.round((1 - single.chance) * 3)} games in 3`, `
       <p>
         Seat the strongest plain rule, the scoreboard watcher, against three "Stay at 25"
         players. It wins ${pc(single.chance)} of single games. Over a series, the chance that it
@@ -251,27 +220,6 @@ function draw(d, { bestStop, bestCaution, league }) {
     refs: [{ y: 0.25, label: 'Par (25%)' }],
     marks: [{ x: bestCaution.caution, y: bestCaution.rate, label: `Best: ${bestCaution.caution}` }],
   });
-
-  const rates = d.mbti.rows.map((r) => r.rate);
-  const lo = Math.min(...rates);
-  const hi = Math.max(...rates);
-  at('f-types').innerHTML = `<div class="typegrid">${d.mbti.rows.map((r) => {
-    const shade = 0.06 + 0.54 * ((r.rate - lo) / (hi - lo));
-    return `<div class="typecell" style="background:rgba(245,158,11,${shade.toFixed(2)})" title="${esc(r.blurb)}">
-      <b>${r.type}</b><span>${pc(r.rate)}</span></div>`;
-  }).join('')}</div>`;
-
-  // One bar per letter pair: how much the stronger letter gains over the weaker.
-  const swaps = d.mbti.letters.map((l) => {
-    const [win, lose] = l.diff >= 0 ? [l.a, l.b] : [l.b, l.a];
-    return {
-      label: `${win} over ${lose}`,
-      note: `${TRAITS[win].short} vs ${TRAITS[lose].short.toLowerCase()}`,
-      value: Math.abs(l.diff),
-    };
-  }).sort((a, b) => b.value - a.value);
-  swaps[0].color = ACCENT;
-  barChart(at('f-letters'), swaps, { format: (v) => `+${(v * 100).toFixed(1)}` });
 
   lineChart(at('f-series'), [{
     name: 'Chance of most wins', color: PLOT,

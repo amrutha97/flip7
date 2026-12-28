@@ -1,19 +1,19 @@
 import { cardLabel, SECOND, TARGET } from './engine.js';
 import { fromProfile } from './strategies.js';
-import { parsePrompt, chips, PRESETS } from './prompt.js';
 import { recordGame } from './replay.js';
 import { lineChart, barChart, esc } from './charts.js';
 import { nextCardPanel, decisionPanel, survivalPanel, winPanel } from './live.js';
 import { renderFindings } from './findings.js';
 import { renderPlaybook } from './playbook.js';
 import { renderThesis } from './thesis.js';
+import { loadResults } from './data.js';
 
 const COLORS = ['#2563eb', '#e11d48', '#059669', '#7c3aed', '#ea580c', '#0891b2'];
 const MIN_SEATS = 3;
 const MAX_SEATS = 6;
 const BATCH_GAMES = 5000;
 const FORKS = 600; // simulated endings behind each win chance
-const TYPING_PAUSE = 500;
+const PAUSE = 350; // wait for a slider to settle before replaying
 const STATUS = { stayed: 'Banked', frozen: 'Frozen', busted: 'Bust', flip7: 'Flip 7' };
 const VIEWS = ['play', 'playbook', 'findings', 'thesis'];
 
@@ -23,104 +23,64 @@ const whole = (x) => `${Math.round(x * 100)}%`;
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 // ---- The players ----------------------------------------------------------
+// Everyone plays the same way except for one number: the score they stop at.
 
-const presetByName = new Map(PRESETS.map((p) => [p.name, p]));
-const seatFrom = (name) => ({ name, prompt: presetByName.get(name).prompt });
-let seats = ['The Shark', 'The Accountant', 'The Hothead', 'The Dreamer'].map(seatFrom);
+const LINE_MIN = 10;
+const LINE_MAX = 50;
+const START = [15, 20, 28, 40];
+let lines = START.slice();
 
-// Blank names get a number; repeated names get a suffix.
+const profileFor = (line) => ({ stop: 'points', limit: line });
+
+// Two players with the same line get numbered names.
 function seatNames() {
-  const base = seats.map((s, i) => s.name.trim() || `Player ${i + 1}`);
   const seen = {};
-  return base.map((name) => {
-    if (base.filter((x) => x === name).length === 1) return name;
-    seen[name] = (seen[name] ?? 0) + 1;
-    return `${name} (${seen[name]})`;
+  return lines.map((line) => {
+    const name = `Stops at ${line}`;
+    if (lines.filter((x) => x === line).length === 1) return name;
+    seen[line] = (seen[line] ?? 0) + 1;
+    return `${name} (${seen[line]})`;
   });
 }
 
-const presetFor = (seat) => PRESETS.find((p) => p.prompt === seat.prompt)?.name ?? '';
-
-function chipsHtml(seat) {
-  const { profile, from } = parsePrompt(seat.prompt);
-  const list = chips(profile, from);
-  const tags = list.map((c) => (c.quote
-    ? `<span class="chip set">${esc(c.text)}<q>${esc(c.quote)}</q></span>`
-    : `<span class="chip">${esc(c.text)}</span>`)).join('');
-  const hint = list.some((c) => c.quote) ? '' : `<p class="fine">Nothing recognised yet, so this is a plain
-    odds player. Try "bold", "cautious", "counts cards", "stays at 25 points", "ruthless" or
-    "tilts after a bust".</p>`;
-  return tags + hint;
-}
-
 function renderSeats() {
-  const groups = [...new Set(PRESETS.map((p) => p.group))];
-  const options = (selected) => `<option value="">Custom description</option>${groups.map((g) => `
-    <optgroup label="${g}">
-      ${PRESETS.filter((p) => p.group === g).map((p) => `<option${p.name === selected ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}
-    </optgroup>`).join('')}`;
-  $('seats').innerHTML = seats.map((seat, i) => `
+  $('seats').innerHTML = lines.map((line, i) => `
     <div class="seat" style="--c:${COLORS[i]}">
-      <div class="seat-head">
-        <i class="dot"></i>
-        <input class="seat-name" data-name="${i}" value="${esc(seat.name)}" maxlength="24" aria-label="Name of player ${i + 1}">
-        <button class="quiet" type="button" data-remove="${i}" ${seats.length <= MIN_SEATS ? 'disabled' : ''}>Remove</button>
-      </div>
-      <select data-preset="${i}" aria-label="Personality preset for player ${i + 1}">${options(presetFor(seat))}</select>
-      <textarea data-prompt="${i}" rows="4" maxlength="400" placeholder="Describe how this player plays" aria-label="How player ${i + 1} plays">${esc(seat.prompt)}</textarea>
-      <div class="chips">${chipsHtml(seat)}</div>
+      <i class="dot"></i>
+      <label for="line-${i}">Stops at <b>${line}</b></label>
+      <button class="quiet" type="button" data-remove="${i}" aria-label="Remove player ${i + 1}" ${lines.length <= MIN_SEATS ? 'disabled' : ''}>Remove</button>
+      <input id="line-${i}" type="range" min="${LINE_MIN}" max="${LINE_MAX}" value="${line}" data-line="${i}">
     </div>`).join('');
-  $('add').disabled = seats.length >= MAX_SEATS;
+  $('add').disabled = lines.length >= MAX_SEATS;
 }
 
-let typing = 0;
+let settling = 0;
 function tableChanged() {
-  clearTimeout(typing);
-  if (pinned >= seats.length) pinned = -1;
+  clearTimeout(settling);
+  if (pinned >= lines.length) pinned = -1;
   deal(false);
   runBatch();
 }
 
 $('seats').addEventListener('input', (e) => {
-  const { name, prompt } = e.target.dataset;
-  if (name !== undefined) {
-    seats[Number(name)].name = e.target.value;
-    renamed();
-  } else if (prompt !== undefined) {
-    const seat = seats[Number(prompt)];
-    seat.prompt = e.target.value;
-    const box = e.target.closest('.seat');
-    box.querySelector('.chips').innerHTML = chipsHtml(seat);
-    box.querySelector('select').value = presetFor(seat);
-    clearTimeout(typing);
-    typing = setTimeout(tableChanged, TYPING_PAUSE);
-  }
-});
-$('seats').addEventListener('change', (e) => {
-  const i = e.target.dataset.preset;
-  if (i === undefined || !e.target.value) return;
-  seats[Number(i)] = seatFrom(e.target.value);
-  renderSeats();
-  tableChanged();
+  const i = Number(e.target.dataset.line);
+  lines[i] = Number(e.target.value);
+  e.target.closest('.seat').querySelector('b').textContent = lines[i];
+  clearTimeout(settling);
+  settling = setTimeout(tableChanged, PAUSE);
 });
 $('seats').addEventListener('click', (e) => {
   if (e.target.dataset.remove === undefined) return;
-  seats.splice(Number(e.target.dataset.remove), 1);
+  lines.splice(Number(e.target.dataset.remove), 1);
   renderSeats();
   tableChanged();
 });
 $('add').addEventListener('click', () => {
-  const unused = PRESETS.filter((p) => p.group === 'Characters' && !seats.some((s) => s.name === p.name));
-  seats.push(seatFrom(unused[Math.floor(Math.random() * unused.length)].name));
+  lines.push([25, 32, 45, 22].find((x) => !lines.includes(x)) ?? 25);
   renderSeats();
   tableChanged();
 });
-$('shuffle').addEventListener('click', () => {
-  const pool = PRESETS.filter((p) => p.group !== 'Rules of thumb').sort(() => Math.random() - 0.5);
-  seats = seats.map((_, i) => seatFrom(pool[i].name));
-  renderSeats();
-  tableChanged();
-});
+$('restore').addEventListener('click', () => { lines = START.slice(); renderSeats(); tableChanged(); });
 
 // ---- One game, frame by frame ---------------------------------------------
 
@@ -138,25 +98,15 @@ function deal(fresh) {
   clearTimeout(timer);
   if (fresh) seed = randomSeed();
   const names = seatNames();
-  const profiles = seats.map((s) => parsePrompt(s.prompt).profile);
+  const profiles = lines.map(profileFor);
   const record = recordGame(profiles.map((p) => fromProfile(p)), names, seed);
   const win = new Array(record.frames.length).fill(null);
   win[win.length - 1] = names.map((_, s) => (s === record.winner ? 1 : 0));
-  game = { ...record, names, profiles, win, at: 0, playing: true, drawn: -1 };
+  game = { ...record, names, profiles, stops: lines.slice(), win, at: 0, playing: true, drawn: -1 };
   $('scrub').max = record.frames.length - 1;
   startOdds();
   show(0);
   schedule();
-}
-
-// Names appear only in the text, so the game and its odds are kept.
-function renamed() {
-  const names = seatNames();
-  const record = recordGame(game.strategies, names, game.seed);
-  Object.assign(game, { frames: record.frames, names, drawn: -1 });
-  batch.names = names;
-  show(game.at);
-  drawBatch();
 }
 
 function startOdds() {
@@ -201,30 +151,36 @@ function show(at) {
   if (focus >= game.names.length) focus = 0;
 
   renderPlayers(f, forward);
-  renderScene();
+  renderScenes(forward);
   renderFocus(f);
   renderWin();
   if (f.done !== game.drawn) drawRace(f.done);
 }
 
-// The 3D table loads separately. Without WebGL the page keeps the flat hands.
-let scene = null;
-import('./table3d.js').then(({ createTable }) => {
-  scene = createTable($('scene'), { colors: COLORS, onPick: pin });
-  renderScene();
-}).catch((err) => {
-  console.warn('3D table unavailable:', err);
-  $('scene-box').hidden = true;
-});
-$('reset-view').addEventListener('click', () => scene?.resetView());
+// The 3D views load separately. Without WebGL the page keeps the flat hands.
+let table3d = null;
+let landscape3d = null;
+async function load3d() {
+  const { createTable } = await import('./table3d.js');
+  table3d = createTable($('scene'), { colors: COLORS, onPick: pin });
+  renderScenes(false);
+  const [{ createLandscape }, results] = await Promise.all([import('./landscape3d.js'), loadResults()]);
+  if (!results) throw new Error('no results file');
+  landscape3d = createLandscape($('landscape'), results.card, { colors: COLORS });
+  renderScenes(false);
+}
+$('reset-view').addEventListener('click', () => table3d?.resetView());
+$('reset-land').addEventListener('click', () => landscape3d?.resetView());
 
-function renderScene() {
+function renderScenes(forward) {
   const f = game.frames[game.at];
-  scene?.show(f, {
-    names: game.names, focus,
+  const view = {
+    names: game.names, stops: game.stops, focus, forward,
     winner: f.type === 'end' ? game.winner : -1,
     duration: Math.min(520, Number($('speed').value) * 0.85),
-  });
+  };
+  table3d?.show(f, view);
+  landscape3d?.show(f, view);
 }
 
 function riskLine(f, p) {
@@ -375,7 +331,7 @@ function runBatch() {
   batchWorker.onerror = () => { $('batch-note').textContent = 'The simulation could not start in this browser.'; };
   batchWorker.onmessage = ({ data }) => { batch.data = data; drawBatch(); };
   batchWorker.postMessage({
-    profiles: seats.map((s) => parsePrompt(s.prompt).profile), games: BATCH_GAMES, seed: randomSeed(),
+    profiles: lines.map(profileFor), games: BATCH_GAMES, seed: randomSeed(),
   });
 }
 
@@ -437,3 +393,8 @@ renderSeats();
 deal(true);
 runBatch();
 route();
+load3d().catch((err) => {
+  console.warn('3D view unavailable:', err);
+  if (!table3d) $('scene-box').hidden = true;
+  if (!landscape3d) $('land-box').hidden = true;
+});

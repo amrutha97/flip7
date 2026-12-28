@@ -96,7 +96,7 @@ export const gentle = {
 };
 
 // ---- Profiles -------------------------------------------------------------
-// Every player, from "Stay at 25" to a typed-in personality, is one of these.
+// Almost every player is one of these; pocket() at the end is the exception.
 // It is plain JSON, so it can be sent to the web worker.
 
 export const DEFAULT_PROFILE = {
@@ -289,49 +289,11 @@ export const plainRules = () => [
   cards(3), cards(4), cards(5), coin(), never(),
 ];
 
-// ---- MBTI personalities ---------------------------------------------------
-// A caricature, not psychology: each letter switches exactly one behaviour, so
-// the simulations can measure what that behaviour is worth.
-
-export const CAUTION = { J: 1.5, P: 1 / 1.5 };
-
-export const TRAITS = {
-  E: { short: 'Plays the table', long: 'Watches the scoreboard: chases a locked-in winner and stops once the game is won.' },
-  I: { short: 'Plays own hand', long: 'Never looks at the scoreboard.' },
-  S: { short: 'Counts cards', long: 'Tracks every card played, so the odds are exact.' },
-  N: { short: 'Trusts the gist', long: 'Uses full-deck odds and ignores what has already been played.' },
-  T: { short: 'Ruthless', long: 'Freezes the leader and hands Flip Three to whoever is likeliest to bust.' },
-  F: { short: 'Gentle', long: 'Freezes whoever has the most to bank and takes Flip Three on themselves.' },
-  J: { short: 'Banks early', long: 'A bust weighs 1.5 times as much as an equal gain.' },
-  P: { short: 'Pushes on', long: 'A gain weighs 1.5 times as much as an equal bust.' },
-};
-
-// Laid out like the usual 4 x 4 type table.
-export const MBTI_TYPES = [
-  'ISTJ', 'ISFJ', 'INFJ', 'INTJ',
-  'ISTP', 'ISFP', 'INFP', 'INTP',
-  'ESTP', 'ESFP', 'ENFP', 'ENTP',
-  'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ',
-];
-
-export const mbtiProfile = ([ei, sn, tf, jp]) => ({
-  scoreboard: ei === 'E',
-  counts: sn === 'S',
-  actions: tf === 'T' ? 'ruthless' : 'gentle',
-  caution: CAUTION[jp],
-});
-
-export const persona = (type) => fromProfile(mbtiProfile(type), {
-  id: type,
-  name: type,
-  blurb: [...type].map((l) => TRAITS[l].short).join(' · '),
-});
-
-export const personas = () => MBTI_TYPES.map(persona);
+// How far the "bold" and "careful" habits turn the caution dial.
+export const CAUTION = { careful: 1.5, bold: 1 / 1.5 };
 
 // Rebuild a named strategy from its id.
 export function fromId(id) {
-  if (MBTI_TYPES.includes(id)) return persona(id);
   const [kind, arg] = id.split('-');
   const n = Number(arg);
   switch (kind) {
@@ -347,3 +309,29 @@ export function fromId(id) {
   }
 }
 
+
+// ---- Pocket rules ---------------------------------------------------------
+// Rules a person can follow without arithmetic: a stopping line that moves in
+// a few named situations. Any situation left out uses the plain line.
+export function pocket(spec) {
+  const s = { line: 25, behind: null, ahead: null, gap: 40, urgent: null, urgentFrom: 175, six: null, scoreboard: false, ...spec };
+  return {
+    id: 'pocket', name: 'Pocket rules', blurb: '', ...ruthless,
+    decide(g, p) {
+      if (p.second) return true; // a free card
+      if (s.scoreboard) {
+        const call = scoreboardCall(g, p);
+        if (call !== null) return call;
+      }
+      let best = 0;
+      for (const q of g.players) if (q !== p && q.total > best) best = q.total;
+      const lead = p.total - best;
+      let line = s.line;
+      if (s.behind !== null && lead <= -s.gap) line = s.behind;
+      if (s.ahead !== null && lead >= s.gap) line = s.ahead;
+      if (s.urgent !== null && best >= s.urgentFrom && lead < 0) line = s.urgent;
+      if (s.six !== null && p.count === 6) line = Math.max(line, s.six);
+      return handScore(p) < line;
+    },
+  };
+}

@@ -5,7 +5,7 @@ import {
   DECK_SIZE, FULL_DECK, X2, FREEZE, FLIP3, SECOND, PLUS,
 } from '../js/engine.js';
 import {
-  plainRules, personas, points, never, persona, fromId, hitOdds, freshDeckFor,
+  plainRules, points, never, fromId, hitOdds, freshDeckFor,
 } from '../js/strategies.js';
 
 const game = (n = 2, make = never) => createGame(Array.from({ length: n }, make), makeRng(1));
@@ -127,7 +127,7 @@ test('games end with one outright leader on 200 or more, and seeds repeat', () =
 });
 
 test('every strategy finishes its games and can be rebuilt from its id', () => {
-  for (const s of [...plainRules(), ...personas()]) {
+  for (const s of plainRules()) {
     assert.equal(fromId(s.id).name, s.name);
     const r = playGame([s, fromId(s.id), points(25)], makeRng(3));
     assert.notEqual(r.winner, -1, s.id);
@@ -136,7 +136,7 @@ test('every strategy finishes its games and can be rebuilt from its id', () => {
 
 test('no seat has an edge when everyone plays the same way', () => {
   const games = 40000;
-  for (const id of ['counter', 'ENFP']) {
+  for (const id of ['counter', 'points-25']) {
     const rng = makeRng(11);
     const table = [0, 1, 2, 3].map(() => fromId(id));
     const wins = [0, 0, 0, 0];
@@ -157,14 +157,14 @@ test('odds helpers match a hand-worked case', () => {
   assert.equal(fresh.counts[12], 11);
 });
 
-test('E types chase a locked-in winner; I types do not', () => {
+test('the scoreboard watcher chases a locked-in winner; the card counter does not', () => {
   const setup = (type) => {
-    const g = createGame([persona(type), never()], makeRng(1));
+    const g = createGame([fromId(type), never()], makeRng(1));
     const [me, rival] = g.players;
     Object.assign(rival, { total: 190, sum: 20, status: 'stayed' });
     Object.assign(me, { total: 150, mask: (1 << 12) | (1 << 11) | (1 << 10), count: 3, sum: 33, cards: [12, 11, 10] });
     return me.strategy.decide(g, me);
   };
-  assert.equal(setup('ESTJ'), true);
-  assert.equal(setup('ISTJ'), false);
+  assert.equal(setup('watcher'), true);
+  assert.equal(setup('counter'), false);
 });

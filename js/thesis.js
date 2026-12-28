@@ -1,11 +1,13 @@
 // The Thesis page: one argument about how Flip 7 is won, from the arithmetic
-// of the deck to the simulated games. Numbers come from theory.js and
-// data/results.json, so the words cannot drift from either.
+// of the deck to the simulated games. Numbers come from theory.js and the two
+// data files, so the words cannot drift from them.
 import { lineChart } from './charts.js';
-import { loadResults } from './data.js';
-import { curves, breakEvenTotal } from './theory.js';
+import { loadResults, loadHeuristics } from './data.js';
+import { curves, breakEvenTotal, lookAhead } from './theory.js';
+import { takeaways, readings, points } from './takeaways.js';
 
 const pc = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
+const whole = (x) => `${Math.round(x * 100)}%`;
 const num = (n) => n.toLocaleString('en-US');
 
 const chapter = (n, title, body) => `
@@ -18,144 +20,182 @@ const chapter = (n, title, body) => `
 const figure = (id, title, caption) => `
   <div class="figure"><h3>${title}</h3><div id="${id}" class="chart"></div><p class="caption">${caption}</p></div>`;
 
+const STEPS = {
+  line25: ['Bank at 25', 'The line that is best for points, near enough.'],
+  line28: ['Bank at 28', 'The line that is best for wins.'],
+  scoreboard: ['Play the last round by the scoreboard', 'Never stop below a banked winning score; stop once you have won.'],
+  urgent: ['Stretch to 40 when a rival is close', 'Only when they are ahead of you with 175 or more.'],
+  six: ['Stretch to 40 with six number cards', 'The seventh pays a 15-point bonus.'],
+};
+
 export async function renderThesis(root) {
   const d = await loadResults(root);
-  if (!d) return;
-  const by = (rows, key) => Object.fromEntries(rows.map((r) => [r[key], r]));
-  const league = by(d.league.rows, 'id');
-  const habit = by(d.habits.rows, 'key');
-  const caution = by(d.caution.rows, 'caution');
-  const series = by(d.series.rows, 'k');
-  const sweep = by(d.sweep.rows, 'limit');
-  const { watcher, counter, odds } = league;
-  const stay25 = league['points-25'];
-  const best = d.caution.rows.reduce((a, b) => (b.rate > a.rate ? b : a));
-  const change = (key) => Math.abs((habit[key].rate - 0.25) * 100).toFixed(1);
+  const h = await loadHeuristics(root);
+  if (!d || !h) return;
+  const r = readings(h);
+  const { forPoints, forWins, rung, experts } = r;
   const lines = [3, 4, 5].map(breakEvenTotal);
   const three = curves(3);
+  const ahead = lookAhead();
+  const final = rung.six;
+  const { counter, watcher } = experts;
+  const busts = Object.fromEntries(d.sweep.rows.map((x) => [x.limit, x.bustRate]));
+  const k50 = d.series.rows.find((x) => x.k === 50);
+  const total = d.meta.totalGames + h.meta.totalGames;
 
   root.innerHTML = `
     <h1>How to win at Flip 7</h1>
-    <p class="lede">A thesis on when to stop, argued from the deck and tested on ${(d.meta.totalGames / 1e6).toFixed(1)} million simulated games.</p>
+    <p class="lede">A thesis on when to stop, argued from the deck and tested on ${Math.round(total / 1e6)} million simulated games.</p>
 
     <div class="abstract">
       <h4>Abstract</h4>
       <p>
-        Flip 7 looks like a game about avoiding busts. I argue that it is a game about accepting
-        the right number of them. The deck is built so that the risk of a bust rises in step with
-        the points at stake, which puts a natural stopping line near 25 points. A player who
-        stops there busts in ${pc(sweep[25].bustRate, 0)} of rounds and still wins more than
-        an even share of games. The gains beyond that line come from remembering that the prize is first
-        place, not points: lean slightly bold, and let the scoreboard overrule the odds in the
-        final round.
+        Flip 7 is a game about one decision: when to stop. The deck ties the risk of a bust to the
+        points at stake, which puts the best stopping line for points at about ${forPoints.line}.
+        But points are not the prize. Only first place counts, and that moves the best line up to
+        about ${forWins.line}, and further still when a rival is about to win. A player with a few
+        rules they can remember wins ${pc(final.rate)} of games against three who bank at 25.
+        That beats a card counter who weighs the exact odds on every turn, at ${pc(counter.rate)}.
       </p>
     </div>
 
-    ${chapter(1, 'The deck sets the price of greed', `
+    <h2>What to take away</h2>
+    ${takeaways(d, h)}
+
+    ${chapter(1, 'Your score is your risk', `
       <p>
         The deck holds twelve 12s, eleven 11s, and so on down to one 1, plus a single 0. Once you
-        hold a card of value <i>n</i>, there are <i>n</i> - 1 copies left that would bust you. Add
-        that up over a hand of <i>k</i> different numbers totalling <i>H</i>, with no 0 among
-        them and the rest of the deck unseen, and every value turns into a count of dangerous cards:
+        hold a card of value <i>n</i>, <i>n</i> - 1 copies are left that would bust you. Take a hand
+        of <i>k</i> different numbers totalling <i>H</i>, with no 0 among them and the rest of the
+        deck unseen, and the dangerous cards add up to:
       </p>
       <p class="formula">chance of a bust = (<i>H</i> - <i>k</i>) / (94 - <i>k</i>)</p>
       <p>
-        With a deck of nearly 100 cards, that is close to <i>H</i> percent. A hand of 8, 9 and 10
-        is worth 27 points and busts ${pc((27 - 3) / (94 - 3), 0)} of the time on the next card.
-        Your score is also your risk, and you can read one off the other.
+        That is close to <i>H</i> percent. A hand of 8, 9 and 10 is worth 27 points and busts
+        ${pc((27 - 3) / (94 - 3), 0)} of the time on the next card.
       </p>
     `)}
 
-    ${chapter(2, 'So there is a line, and it can be calculated', `
+    ${chapter(2, 'So there is a best line for points', `
       <p>
-        A bust costs the whole hand, so the average cost of another card is the risk times the
-        hand. Both grow with <i>H</i>, which makes the cost grow roughly with its square. The
-        average gain goes the other way: the more high cards you hold, the fewer are left that
-        would help. A rising curve and a falling one cross once.
+        A bust costs the whole hand, so the average cost of a card is the risk times the hand. Both
+        grow with <i>H</i>, so the cost climbs roughly with its square. The average gain slowly
+        falls, because the high cards you hold are no longer there to draw.
       </p>
       ${figure('t-cross', 'Average gain and cost of one more card, holding three number cards', `
         Calculated exactly, over every possible hand of three different numbers with a full deck
         behind it. Action cards count as zero.`)}
       <p>
-        Hitting first costs more than it gains at ${lines[0]} points with three cards, ${lines[1]}
-        with four and ${lines[2]} with five. Nothing was simulated to get those numbers. The simulated games agree: among
-        players who all bank at the same total, tried in steps of five, 25 earns the most at
-        ${sweep[25].pointsPerRound.toFixed(1)} points a round.
+        The curves cross at ${lines[0]} points with three cards, ${lines[1]} with four and
+        ${lines[2]} with five. The simulations land in the same place: against three players who
+        bank at 25, a line of ${forPoints.line} earns the most, ${forPoints.pointsPerRound.toFixed(1)}
+        points a round.
       </p>
       <p>
-        At that line a player busts in ${pc(sweep[25].bustRate, 0)} of rounds. Banking at 15 cuts
-        that to ${pc(sweep[15].bustRate, 0)} and earns less, ${sweep[15].pointsPerRound.toFixed(1)}
-        points a round. The busts are part of the price, not evidence of bad play.
+        This only looks one card ahead, so I checked whether planning further would help. For a deck
+        of number cards alone the best possible play can be solved exactly. It averages
+        ${ahead.best.toFixed(3)} points a round, against ${ahead.simple.toFixed(3)} for the one-card
+        rule. Thinking further ahead is worth almost nothing.
       </p>
     `)}
 
-    ${chapter(3, 'Points are not the prize', `
+    ${chapter(3, 'But the line that wins is higher', `
       <p>
-        If points were everything, the best player would be the one who weighs gain and cost
-        evenly. That is not what happens. One card counter was given a caution dial and played
-        against three neutral copies. It won most often at ${best.caution}, where a bust counts for
-        less than an equal gain: ${pc(best.rate)} of games, against an even share of 25%. It did so
-        while scoring slightly fewer points per round than the neutral setting.
+        The same sweep, scored by games won instead of points, peaks later. Banking at
+        ${forWins.line} wins ${pc(forWins.rate)}, more than at ${forPoints.line}
+        (${pc(forPoints.rate)}), on fewer points a round.
       </p>
-      ${figure('t-nerve', 'Share of games won, by how heavily a bust is weighed', `
-        ${num(d.caution.games)} games per setting. The horizontal axis is on a ratio scale.`)}
+      ${figure('t-line', 'Share of games won, by stopping line', `
+        One player using each line against three who bank at 25. ${num(h.line[0].games)} games per
+        line, each good to about ±0.1 points.`)}
       <p>
-        The penalty is lopsided. Weighing a bust double drops the win rate to ${pc(caution[2].rate)};
-        weighing it at half leaves it at ${pc(caution[0.5].rate)}. My explanation is that second
-        place pays nothing, so a player with more spread in their scores finishes first more often.
-        The simulations fit that account but do not prove it.
+        The curve is lopsided. Eight points too early costs
+        ${((forWins.rate - r.line[forWins.line - 8].rate) * 100).toFixed(1)} points of win rate; eight
+        too late costs ${((forWins.rate - r.line[forWins.line + 8].rate) * 100).toFixed(1)}. Caution
+        feels safe and is the more expensive mistake.
       </p>
       <p>
-        The final round makes the same point more sharply. If a rival has banked a winning total,
-        staying below it is a certain loss and any risk is worth taking. A card counter who knows
-        this wins ${pc(watcher.rate)} at mixed tables, against ${pc(counter.rate)} for one who does
-        not, on fewer points a round.
+        My explanation is that second place pays nothing, so a player with bigger swings finishes
+        first more often. If that is right, the best line should rise as more rivals compete for
+        first place. It does: of the lines tested, the best was ${r.size(2).line} with two players,
+        and ${r.size(4).line} with four and ${r.size(6).line} with six.
+      </p>
+      ${figure('t-size', 'Win rate compared with an even share, by table size', `
+        1.0 is an even share of wins for that many players. ${num(h.tableSize[0].games)} games per point.`)}
+    `)}
+
+    ${chapter(4, 'When the scores should change your mind', `
+      <p>
+        Most people press when they are behind and protect a lead. I tested both, along with the
+        case where a rival is about to win. Each line below shows a player who banks at 25 except in
+        that one situation.
+      </p>
+      ${figure('t-when', 'Win rate, by the line used in each situation', `
+        ${num(h.urgent[0].games)} games per point, each good to about ±0.1 points.`)}
+      <p>
+        Being 40 points behind is a weak reason to change: the best adjustment gained
+        ${(r.behind.worth * 100).toFixed(1)} points. Protecting a 40-point lead gained nothing
+        measurable. What matters is a rival ahead of you with 175 or more. Stretching to
+        ${r.urgent.line} then is worth ${(r.urgent.worth * 100).toFixed(1)} points, because there may
+        not be another round.
       </p>
     `)}
 
-    ${chapter(4, 'What skill is worth', `
+    ${chapter(5, 'How far simple rules can go', `
       <p>
-        At random tables of four, where an even share is 25%, stopping at 25 wins
-        ${pc(stay25.rate)}. Working out the odds each turn wins ${pc(odds.rate)}, counting cards
-        ${pc(counter.rate)}, and adding the scoreboard ${pc(watcher.rate)}. Changing one habit at a
-        time tells the same story: the scoreboard adds ${change('scoreboard')} points of win rate and
-        counting adds ${change('counts')}, while playing too carefully costs ${change('careful')}.
+        I stacked the rules one at a time and measured each version again on fresh shuffles, so the
+        result is not flattered by having picked the best of many tries.
+      </p>
+      <div class="figure">
+        <h3>Share of games won against three players who bank at 25</h3>
+        <div class="ladder-steps">
+          ${h.ladder.map((row, i) => `
+            <div class="step">
+              <div><b>${STEPS[row.name][0]}</b><small>${STEPS[row.name][1]}</small></div>
+              <span class="up">${i ? points(row.rate - h.ladder[i - 1].rate) : ''}</span>
+              <span class="rate">${pc(row.rate)}</span>
+            </div>`).join('')}
+        </div>
+        <p class="caption">${num(h.ladder[0].games)} games per row, each good to about ±0.1 points.</p>
+      </div>
+      <p>
+        At the same table a card counter, who knows every card left and plays the exact odds, wins
+        ${pc(counter.rate)}. The counter scores more points a round
+        (${counter.pointsPerRound.toFixed(1)} against ${final.pointsPerRound.toFixed(1)}) and still
+        wins less, because they play for points and the rules play for the win. Doing both is
+        better again: a player who weighs the odds and also plays the scoreboard wins ${pc(watcher.rate)}.
       </p>
       <p>
-        The other players matter too. Using Freeze and Flip Three gently, instead of against the
-        leader and the riskiest hand, costs ${change('gentle')} points.
-      </p>
-      <p>
-        None of this makes winning likely. The best of these players, seated against three who
-        stop at 25, wins ${pc(series[1].chance)} of single games. After 50 games it has the most
-        wins ${pc(series[50].chance, 0)} of the time.
+        None of this makes winning likely in any one game. In a separate test, a player who won
+        ${pc(d.series.rows[0].chance)} of single games had the most wins after 50 games only
+        ${whole(k50.chance)} of the time.
       </p>
     `)}
 
-    ${chapter(5, 'Where the argument is weak', `
+    ${chapter(6, 'Where the argument is weak', `
       <ul>
-        <li><b>It looks one card ahead.</b> The line comes from asking whether the next card pays,
-          not the next three. A player who plans further could do better.</li>
-        <li><b>The opponents are fixed rules.</b> They never adapt, bluff or gang up. Against
-          people, the best amount of boldness may differ.</li>
-        <li><b>Most tests use four players.</b> The case for boldness rests on beating three
-          others, and may change with the size of the table.</li>
-        <li><b>The habits were tested one at a time.</b> Their gains should not be added together.</li>
+        <li><b>The rivals never adapt.</b> They all bank at 25. Against bolder or smarter players the
+          best line may shift.</li>
+        <li><b>The top of the curve is flat.</b> Lines from 26 to 32 are within about a point of each
+          other, so treat ${forWins.line} as "the high twenties", not a magic number.</li>
+        <li><b>The cause is inferred.</b> The table-size result fits the idea that only first place
+          matters, but does not prove it.</li>
       </ul>
     `)}
 
-    ${chapter(6, 'Conclusion', `
+    ${chapter(7, 'Conclusion', `
       <p>
-        Flip until you hold about 25 points, then bank. Take every free card. When a decision is
-        close, flip. In the final round, forget the odds and read the scoreboard. Expect to bust in
-        about three rounds of ten and to lose most games even when you play well.
+        Bank in the high twenties. Expect to bust in roughly ${whole(busts[25])} to
+        ${whole(busts[30])} of rounds, and do not read that as bad play. Ignore the scores until
+        somebody is about to win, then stop playing for points and play for the win.
       </p>
-      <p class="lesson">A player who never busts is stopping too soon. The aim is to
-        fail at the right rate, for the right prize.</p>
+      <p class="lesson">Maximising your average is not the same as winning. When only first place
+        counts, be a little bolder than the average says, and bolder still when time is running out.</p>
     `)}`;
 
+  const at = (id) => document.getElementById(id);
   const shown = three.filter((t) => t.total >= 3);
-  lineChart(document.getElementById('t-cross'), [
+  lineChart(at('t-cross'), [
     { name: 'Average gain', color: 'var(--good)', points: shown.map((t) => [t.total, t.gain]) },
     { name: 'Average cost', color: 'var(--bad)', points: shown.map((t) => [t.total, t.loss]) },
   ], {
@@ -163,14 +203,34 @@ export async function renderThesis(root) {
     xLabel: 'Hand total in points', yLabel: 'Points', yMin: 0,
     marks: [{ x: lines[0], y: three.find((t) => t.total === lines[0]).loss, label: `Cost passes gain at ${lines[0]}`, dx: -12, dy: -12, anchor: 'end' }],
   });
-  lineChart(document.getElementById('t-nerve'), [{
-    name: 'Win rate', color: 'var(--plot)', points: d.caution.rows.map((r) => [r.caution, r.rate]),
+  lineChart(at('t-line'), [{
+    name: 'Win rate', color: 'var(--plot)', points: h.line.map((x) => [x.line, x.rate]),
   }], {
-    title: 'Win rate by caution setting',
-    xLabel: 'Weight of a bust against an equal gain (1 is even)', yLabel: 'Share of games won',
-    logX: true, xTicks: [0.3, 0.5, 0.7, 1, 1.5, 2, 3], dots: true,
-    yMax: 0.32, yFormat: (x) => `${Math.round(x * 100)}%`,
-    refs: [{ y: 0.25, label: 'Even share (25%)' }],
-    marks: [{ x: best.caution, y: best.rate, label: `Best: ${best.caution}` }],
+    title: 'Win rate by stopping line',
+    xLabel: 'Bank when the hand reaches this many points', yLabel: 'Share of games won',
+    dots: true, yMax: 0.32, yFormat: whole,
+    refs: [{ y: 0.25, label: 'Even share (25%)', side: 'left' }],
+    marks: [{ x: forWins.line, y: forWins.rate, label: `Most wins: ${forWins.line}` }],
+  });
+  const shades = ['#93c5fd', '#60a5fa', '#2563eb', '#1e40af', '#172554'];
+  lineChart(at('t-size'), [2, 3, 4, 5, 6].map((n, i) => ({
+    name: `${n} players`, color: shades[i],
+    points: h.tableSize.filter((x) => x.players === n).map((x) => [x.line, x.rate * n]),
+  })), {
+    title: 'Win rate relative to an even share by stopping line and table size',
+    xLabel: 'Bank when the hand reaches this many points', yLabel: 'Wins against an even share',
+    dots: true, yMin: 0.6, yMax: 1.2, yFormat: (x) => x.toFixed(1), xTicks: h.tableSize.filter((x) => x.players === 2).map((x) => x.line),
+    refs: [{ y: 1, label: 'Even share' }],
+  });
+  const series = (rows) => rows.map((x) => [x.line, x.rate]);
+  lineChart(at('t-when'), [
+    { name: 'A rival ahead has 175 or more', color: '#dc2626', points: series(h.urgent) },
+    { name: '40 or more behind the leader', color: '#2563eb', points: series(h.behind) },
+    { name: '40 or more ahead', color: '#a1a1aa', points: series(h.ahead) },
+  ], {
+    title: 'Win rate by the line used in each situation',
+    xLabel: 'Line used in that situation', yLabel: 'Share of games won',
+    dots: true, yMin: 0.23, yMax: 0.275, yFormat: whole,
+    refs: [{ y: 0.25, label: 'No change' }],
   });
 }

@@ -1,6 +1,7 @@
 // The live odds panels. Each function returns HTML for one panel, worked out
 // from a single frame of a recorded game, so they update with every card.
-import { FULL_DECK, FREEZE, FLIP3, SECOND, X2, PLUS, KINDS, cardLabel } from './engine.js';
+import { FULL_DECK, FREEZE, FLIP3, SECOND, X2, PLUS, KINDS, cardLabel, plusValue } from './engine.js';
+import { hitOdds } from './strategies.js';
 import { survival } from './replay.js';
 import { esc } from './charts.js';
 
@@ -59,47 +60,51 @@ export function nextCardPanel(frame, seat) {
     <p class="fine">${frame.deckSize} cards unseen. Each pip is one card still to come; hollow pips have been played.</p>`;
 }
 
-export const meter = (label, value, max, cls, text) => `
+const meter = (label, value, max, cls, text) => `
   <div class="meter">
     <span>${label}</span>
     <div class="meter-track"><i class="${cls}" style="width:${Math.min(100, (value / (max || 1)) * 100).toFixed(1)}%"></i></div>
     <b>${text}</b>
   </div>`;
 
-// Why the player in focus hits or stays. `turn` is true when they are the one
-// about to choose; otherwise this is what they would do if it were their turn.
+// What one more card gains and costs on average, given the cards left.
+function oneMore(frame, p) {
+  const hand = { mask: p.mask, count: p.count, second: p.second, status: 'active', sum: 0, plus: 0, x2: false };
+  for (const c of p.cards) {
+    if (c <= 12) hand.sum += c;
+    else if (c < X2) hand.plus += plusValue(c);
+    else if (c === X2) hand.x2 = true;
+  }
+  return hitOdds(hand, frame.deck, frame.deckSize);
+}
+
+// The choice facing the player in focus: their stopping line, and what the
+// odds say. `turn` is true when they are the one about to choose.
 export function decisionPanel(frame, seat, name, turn) {
   const p = frame.players[seat];
   if (roundOver(frame)) return '<p class="call-note">The round is over.</p>';
-  if (p.status !== 'active') return `<p class="call-note">${esc(name)} ${STATUS_TEXT[p.status]}.</p>`;
+  if (p.status !== 'active') return `<p class="call-note">This player ${STATUS_TEXT[p.status]}.</p>`;
+  const words = turn ? { hit: 'Hits', stay: 'Stops' } : { hit: 'Would hit', stay: 'Would stop' };
   const w = p.why;
-  const words = turn ? { hit: 'Hits', stay: 'Stays' } : { hit: 'Would hit', stay: 'Would stay' };
   if (!w) {
     return `<div class="verdict hit">${words.hit}</div>
-      <p class="call-note">No number cards yet, so nothing can bust and the rules make the hit automatic.</p>`;
+      <p class="call-note">No number cards yet, so nothing can bust and the hit is automatic.</p>`;
   }
-  const verdict = w.hit === null ? ['coin', 'Coin flip'] : w.hit ? ['hit', words.hit] : ['stay', words.stay];
-  let body = '';
-  if (w.rule === 'odds' && !p.second) {
-    const risk = w.weight * w.loss;
-    const max = Math.max(w.gain, risk, 0.01);
-    body = meter('Average gain', w.gain, max, 'pos', `+${w.gain.toFixed(1)}`)
-      + meter('Weighted risk', risk, max, 'neg', `-${risk.toFixed(1)}`)
-      + `<p class="fine">The risk is ${p.hand} points at stake, times a ${pc(w.believed)} chance of a duplicate,
-         times a caution of ${w.weight.toFixed(2)}. Hits when the gain is bigger.</p>`;
-  } else if (w.rule === 'points') {
-    body = meter('Hand', w.have, w.need, 'gold', `${w.have} of ${Math.round(w.need)}`);
-  } else if (w.rule === 'cards') {
-    body = meter('Number cards', w.have, w.need, 'gold', `${w.have} of ${w.need}`);
-  } else if (w.rule === 'risk') {
-    body = meter('Bust risk', w.have, Math.max(w.need, w.have), w.have > w.need ? 'neg' : 'pos', `${pc(w.have)} of ${pc(w.need)}`);
-  }
-  const gap = Math.abs(w.believed - p.risk) >= 0.01 && !p.second && (w.rule === 'odds' || w.rule === 'risk')
-    ? `<p class="fine">Working from a full deck, they put the chance of a duplicate at ${pc(w.believed)}. Counting the cards already played, it is ${pc(p.risk)}.</p>`
-    : '';
-  const moodNote = w.mood < 1 ? 'Playing bolder than usual right now.' : w.mood > 1 ? 'Playing tighter than usual right now.' : '';
-  const notes = [w.note, moodNote].filter(Boolean).join(' ');
-  return `<div class="verdict ${verdict[0]}">${verdict[1]}</div>${body}${notes ? `<p class="call-note">${esc(notes)}</p>` : ''}${gap}`;
+  // Rounded first, so the figures shown add up.
+  const [gain, loss] = ['gain', 'loss'].map((k) => Math.round(oneMore(frame, p)[k] * 10) / 10);
+  const worth = gain - loss;
+  const max = Math.max(gain, loss, 0.01);
+  const amount = `${Math.abs(worth).toFixed(1)} points on average`;
+  const view = p.second
+    ? 'A Second Chance is in hand, so this card is free.'
+    : Math.abs(worth) < 0.05
+      ? 'The odds call it even.'
+      : `The odds ${w.hit === worth > 0 ? 'agree' : 'disagree'}: one more card would ${worth > 0 ? 'gain' : 'lose'} ${amount}.`;
+  return `<div class="verdict ${w.hit ? 'hit' : 'stay'}">${w.hit ? words.hit : words.stay}</div>
+    ${meter('Their line', w.have, w.need, 'gold', `${w.have} of ${w.need}`)}
+    ${meter('Average gain', gain, max, 'pos', `+${gain.toFixed(1)}`)}
+    ${meter('Average cost', loss, max, 'neg', `-${loss.toFixed(1)}`)}
+    <p class="call-note">${view}</p>`;
 }
 
 // How long this player would last if they never stopped. Empty when they are
