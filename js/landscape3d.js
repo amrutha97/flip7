@@ -15,7 +15,7 @@ export function createLandscape(el, card, { colors }) {
   const depth = card.rows.length * STEP;
   const X = (total) => (total / card.bucket) * STEP - width / 2;
   const Z = (held) => (held - 0.5) * STEP - depth / 2;
-  const stage = createStage(el, { eye: [12, 16.5, 18.5], target: [-0.4, 1.9, -0.2], aspect: 1.9, lens: 24, spread: 8, update });
+  const stage = createStage(el, { eye: [12, 16.5, 18.5], target: [-0.4, 1.5, 0], aspect: 1.9, lens: 24, spread: 8, update });
   const { scene, wake } = stage;
 
   const box = new THREE.RoundedBoxGeometry(STEP * 0.94, 1, STEP * 0.94, 2, 0.03);
