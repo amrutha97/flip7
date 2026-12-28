@@ -137,7 +137,7 @@ export async function renderPlaybook(root) {
         the next card busts.
       </p>
       ${figure('p-heat', 'Average points gained by one more card, by cards held and hand total', `
-        Columns are the hand total in points. The white bar marks where hitting stops paying.
+        Columns are the hand total in points. The dark bar marks where hitting stops paying.
         Source: every hit in ${num(d.card.games)} games between players who never stop, with the
         cards already played counted. Hands with a bonus card or a Second Chance are left out, and
         so are cells with fewer than 300 hits.`)}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Flip 7 Lab</title>
   <meta name="description" content="Describe how each player thinks, watch them play the card game Flip 7, and see every probability move card by card. Plus a strategy playbook from six million simulated games.">
   <link rel="stylesheet" href="css/styles.css">
@@ -15,6 +15,7 @@
       <a href="#play" data-view="play">Live table</a>
       <a href="#playbook" data-view="playbook">Playbook</a>
       <a href="#findings" data-view="findings">Findings</a>
+      <a href="#thesis" data-view="thesis">Thesis</a>
     </nav>
   </header>
 
@@ -29,41 +30,42 @@
         </p>
       </div>
 
-      <div class="section-head">
-        <h2>The players</h2>
-        <div class="actions">
-          <button id="add" type="button">Add a player</button>
-          <button id="shuffle" type="button">Shuffle personalities</button>
+      <div class="panel">
+        <p id="narration" class="narration" aria-live="polite"></p>
+        <div class="controls">
+          <button id="toggle" class="primary" type="button">Pause</button>
+          <button id="back" type="button">Back</button>
+          <button id="step" type="button">Next</button>
+          <button id="skip" type="button">To the end</button>
+          <button id="deal" type="button">New deal</button>
+          <label>Speed
+            <select id="speed">
+              <option value="1200">Slow</option>
+              <option value="550" selected>Normal</option>
+              <option value="140">Fast</option>
+            </select>
+          </label>
+        </div>
+        <div class="scrub">
+          <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Position in the game">
+          <span id="where"></span>
+        </div>
+        <div id="scene-box">
+          <div id="scene" class="scene" role="img" aria-label="The game table in 3D. The hands are listed below."></div>
+          <div class="scene-foot">
+            <p class="fine">
+              Drag to look around, or select a hand to follow it. Mats redden as the bust risk rises.
+              Each chip is about 10 points: solid is banked, faded is at risk this round. The gold ring marks 200.
+            </p>
+            <button id="reset-view" type="button">Reset view</button>
+          </div>
         </div>
       </div>
-      <div id="seats" class="seats"></div>
-      <p class="fine">
-        Descriptions are matched against a list of phrases in your browser. No AI model reads them.
-        A gold tag came from your words, shown in quotes. A grey tag is a default.
-      </p>
 
       <div class="stage">
         <div class="col">
-          <div class="panel felt">
-            <p id="narration" class="narration" aria-live="polite"></p>
-            <div class="controls">
-              <button id="toggle" class="primary" type="button">Pause</button>
-              <button id="back" type="button">Back</button>
-              <button id="step" type="button">Next</button>
-              <button id="skip" type="button">To the end</button>
-              <button id="deal" type="button">New deal</button>
-              <label>Speed
-                <select id="speed">
-                  <option value="1200">Slow</option>
-                  <option value="550" selected>Normal</option>
-                  <option value="140">Fast</option>
-                </select>
-              </label>
-            </div>
-            <div class="scrub">
-              <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Position in the game">
-              <span id="where"></span>
-            </div>
+          <div class="panel">
+            <h3>The hands</h3>
             <div id="players" class="players"></div>
             <p class="fine">Select a player to keep the odds panels on them.</p>
           </div>
@@ -106,10 +108,24 @@
           </div>
         </div>
       </div>
+
+      <div class="section-head">
+        <h2>The players</h2>
+        <div class="actions">
+          <button id="add" type="button">Add a player</button>
+          <button id="shuffle" type="button">Shuffle personalities</button>
+        </div>
+      </div>
+      <div id="seats" class="seats"></div>
+      <p class="fine">
+        Descriptions are matched against a list of phrases in your browser. No AI model reads them.
+        A dark tag came from your words, shown in quotes. A plain tag is a default.
+      </p>
     </section>
 
     <section id="playbook" class="view prose" hidden></section>
     <section id="findings" class="view prose" hidden></section>
+    <section id="thesis" class="view prose" hidden></section>
   </main>
 
   <footer>

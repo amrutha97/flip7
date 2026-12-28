@@ -257,7 +257,7 @@ function draw(d, { bestStop, bestCaution, league }) {
   const hi = Math.max(...rates);
   at('f-types').innerHTML = `<div class="typegrid">${d.mbti.rows.map((r) => {
     const shade = 0.06 + 0.54 * ((r.rate - lo) / (hi - lo));
-    return `<div class="typecell" style="background:rgba(255,183,3,${shade.toFixed(2)})" title="${esc(r.blurb)}">
+    return `<div class="typecell" style="background:rgba(245,158,11,${shade.toFixed(2)})" title="${esc(r.blurb)}">
       <b>${r.type}</b><span>${pc(r.rate)}</span></div>`;
   }).join('')}</div>`;
 

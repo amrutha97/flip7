@@ -6,15 +6,16 @@ import { lineChart, barChart, esc } from './charts.js';
 import { nextCardPanel, decisionPanel, survivalPanel, winPanel } from './live.js';
 import { renderFindings } from './findings.js';
 import { renderPlaybook } from './playbook.js';
+import { renderThesis } from './thesis.js';
 
-const COLORS = ['#5aa9ff', '#ff6b81', '#3ddc97', '#b794f6', '#ff9f43', '#2dd4bf'];
+const COLORS = ['#2563eb', '#e11d48', '#059669', '#7c3aed', '#ea580c', '#0891b2'];
 const MIN_SEATS = 3;
 const MAX_SEATS = 6;
 const BATCH_GAMES = 5000;
 const FORKS = 600; // simulated endings behind each win chance
 const TYPING_PAUSE = 500;
 const STATUS = { stayed: 'Banked', frozen: 'Frozen', busted: 'Bust', flip7: 'Flip 7' };
-const VIEWS = ['play', 'playbook', 'findings'];
+const VIEWS = ['play', 'playbook', 'findings', 'thesis'];
 
 const $ = (id) => document.getElementById(id);
 const percent = (x) => `${(x * 100).toFixed(1)}%`;
@@ -200,9 +201,30 @@ function show(at) {
   if (focus >= game.names.length) focus = 0;
 
   renderPlayers(f, forward);
+  renderScene();
   renderFocus(f);
   renderWin();
   if (f.done !== game.drawn) drawRace(f.done);
+}
+
+// The 3D table loads separately. Without WebGL the page keeps the flat hands.
+let scene = null;
+import('./table3d.js').then(({ createTable }) => {
+  scene = createTable($('scene'), { colors: COLORS, onPick: pin });
+  renderScene();
+}).catch((err) => {
+  console.warn('3D table unavailable:', err);
+  $('scene-box').hidden = true;
+});
+$('reset-view').addEventListener('click', () => scene?.resetView());
+
+function renderScene() {
+  const f = game.frames[game.at];
+  scene?.show(f, {
+    names: game.names, focus,
+    winner: f.type === 'end' ? game.winner : -1,
+    duration: Math.min(520, Number($('speed').value) * 0.85),
+  });
 }
 
 function riskLine(f, p) {
@@ -387,6 +409,7 @@ function route() {
   }
   if (view === 'findings') renderFindings($('findings'));
   if (view === 'playbook') renderPlaybook($('playbook'));
+  if (view === 'thesis') renderThesis($('thesis'));
   if (view === 'play') {
     // Charts drawn while the view was hidden had no width to measure.
     drawRace(game.frames[game.at].done);
@@ -404,6 +427,7 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => {
     if (!$('findings').hidden) renderFindings($('findings'));
     if (!$('playbook').hidden) renderPlaybook($('playbook'));
+    if (!$('thesis').hidden) renderThesis($('thesis'));
     if (!$('play').hidden) { drawRace(game.frames[game.at].done); renderWin(); }
   }, 150);
 });
