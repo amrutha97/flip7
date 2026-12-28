@@ -1,0 +1,672 @@
+{
+ "meta": {
+  "seed": 7,
+  "tableSize": 4,
+  "unfinished": 0,
+  "totalGames": 4570000
+ },
+ "sweep": {
+  "games": 20000,
+  "rows": [
+   {
+    "limit": 5,
+    "pointsPerRound": 10.84,
+    "bustRate": 0.0121,
+    "flip7Rate": 0.0035,
+    "roundsPerGame": 16.26
+   },
+   {
+    "limit": 10,
+    "pointsPerRound": 14.11,
+    "bustRate": 0.0469,
+    "flip7Rate": 0.0048,
+    "roundsPerGame": 12.71
+   },
+   {
+    "limit": 15,
+    "pointsPerRound": 17.58,
+    "bustRate": 0.1212,
+    "flip7Rate": 0.0067,
+    "roundsPerGame": 10.27
+   },
+   {
+    "limit": 20,
+    "pointsPerRound": 19.33,
+    "bustRate": 0.1991,
+    "flip7Rate": 0.0084,
+    "roundsPerGame": 9.17
+   },
+   {
+    "limit": 25,
+    "pointsPerRound": 19.99,
+    "bustRate": 0.2947,
+    "flip7Rate": 0.0106,
+    "roundsPerGame": 8.59
+   },
+   {
+    "limit": 30,
+    "pointsPerRound": 19.48,
+    "bustRate": 0.3864,
+    "flip7Rate": 0.0133,
+    "roundsPerGame": 8.48
+   },
+   {
+    "limit": 35,
+    "pointsPerRound": 18.26,
+    "bustRate": 0.4747,
+    "flip7Rate": 0.0181,
+    "roundsPerGame": 8.66
+   },
+   {
+    "limit": 40,
+    "pointsPerRound": 16.63,
+    "bustRate": 0.5502,
+    "flip7Rate": 0.0268,
+    "roundsPerGame": 9.09
+   },
+   {
+    "limit": 45,
+    "pointsPerRound": 14.96,
+    "bustRate": 0.6117,
+    "flip7Rate": 0.0403,
+    "roundsPerGame": 9.69
+   },
+   {
+    "limit": 50,
+    "pointsPerRound": 13.51,
+    "bustRate": 0.6548,
+    "flip7Rate": 0.0554,
+    "roundsPerGame": 10.37
+   },
+   {
+    "limit": 55,
+    "pointsPerRound": 12.61,
+    "bustRate": 0.6789,
+    "flip7Rate": 0.0661,
+    "roundsPerGame": 10.85
+   },
+   {
+    "limit": 60,
+    "pointsPerRound": 12.13,
+    "bustRate": 0.6905,
+    "flip7Rate": 0.0711,
+    "roundsPerGame": 11.09
+   }
+  ]
+ },
+ "sameRule": {
+  "games": 20000,
+  "rows": [
+   {
+    "id": "watcher",
+    "name": "Scoreboard watcher",
+    "pointsPerRound": 20.35,
+    "bustRate": 0.2948,
+    "flip7Rate": 0.0177,
+    "roundsPerGame": 8.14
+   },
+   {
+    "id": "counter",
+    "name": "Card counter",
+    "pointsPerRound": 20.78,
+    "bustRate": 0.2788,
+    "flip7Rate": 0.0154,
+    "roundsPerGame": 8.17
+   },
+   {
+    "id": "odds",
+    "name": "Odds player",
+    "pointsPerRound": 20.32,
+    "bustRate": 0.296,
+    "flip7Rate": 0.0126,
+    "roundsPerGame": 8.37
+   },
+   {
+    "id": "risk-20",
+    "name": "20% risk cap",
+    "pointsPerRound": 20.53,
+    "bustRate": 0.2362,
+    "flip7Rate": 0.0129,
+    "roundsPerGame": 8.32
+   },
+   {
+    "id": "risk-30",
+    "name": "30% risk cap",
+    "pointsPerRound": 19.43,
+    "bustRate": 0.4204,
+    "flip7Rate": 0.0227,
+    "roundsPerGame": 8.2
+   },
+   {
+    "id": "points-15",
+    "name": "Stay at 15",
+    "pointsPerRound": 17.6,
+    "bustRate": 0.1206,
+    "flip7Rate": 0.0068,
+    "roundsPerGame": 10.24
+   },
+   {
+    "id": "points-20",
+    "name": "Stay at 20",
+    "pointsPerRound": 19.33,
+    "bustRate": 0.1991,
+    "flip7Rate": 0.0086,
+    "roundsPerGame": 9.17
+   },
+   {
+    "id": "points-25",
+    "name": "Stay at 25",
+    "pointsPerRound": 19.98,
+    "bustRate": 0.2956,
+    "flip7Rate": 0.0105,
+    "roundsPerGame": 8.58
+   },
+   {
+    "id": "points-30",
+    "name": "Stay at 30",
+    "pointsPerRound": 19.51,
+    "bustRate": 0.3854,
+    "flip7Rate": 0.0135,
+    "roundsPerGame": 8.46
+   },
+   {
+    "id": "points-35",
+    "name": "Stay at 35",
+    "pointsPerRound": 18.35,
+    "bustRate": 0.4723,
+    "flip7Rate": 0.0181,
+    "roundsPerGame": 8.62
+   },
+   {
+    "id": "cards-3",
+    "name": "Stay at 3 cards",
+    "pointsPerRound": 19.43,
+    "bustRate": 0.2462,
+    "flip7Rate": 0.0081,
+    "roundsPerGame": 8.85
+   },
+   {
+    "id": "cards-4",
+    "name": "Stay at 4 cards",
+    "pointsPerRound": 18.89,
+    "bustRate": 0.4067,
+    "flip7Rate": 0.0118,
+    "roundsPerGame": 8.54
+   },
+   {
+    "id": "cards-5",
+    "name": "Stay at 5 cards",
+    "pointsPerRound": 16,
+    "bustRate": 0.5525,
+    "flip7Rate": 0.0162,
+    "roundsPerGame": 9.34
+   },
+   {
+    "id": "coin",
+    "name": "Coin flipper",
+    "pointsPerRound": 12.23,
+    "bustRate": 0.1153,
+    "flip7Rate": 0.0014,
+    "roundsPerGame": 14.05
+   },
+   {
+    "id": "never",
+    "name": "Never stays",
+    "pointsPerRound": 10.66,
+    "bustRate": 0.7151,
+    "flip7Rate": 0.0783,
+    "roundsPerGame": 12.38
+   }
+  ]
+ },
+ "league": {
+  "games": 600000,
+  "rows": [
+   {
+    "id": "watcher",
+    "name": "Scoreboard watcher",
+    "blurb": "A card counter who also plays the scoreboard in the final round.",
+    "games": 160209,
+    "rate": 0.3776,
+    "se": 0.0012,
+    "pointsPerRound": 20.2
+   },
+   {
+    "id": "counter",
+    "name": "Card counter",
+    "blurb": "Same maths as the odds player, but tracks every card that has been played.",
+    "games": 160019,
+    "rate": 0.346,
+    "se": 0.0012,
+    "pointsPerRound": 20.54
+   },
+   {
+    "id": "risk-20",
+    "name": "20% risk cap",
+    "blurb": "Hits while the chance of busting is 20% or less.",
+    "games": 159423,
+    "rate": 0.3214,
+    "se": 0.0012,
+    "pointsPerRound": 20.3
+   },
+   {
+    "id": "odds",
+    "name": "Odds player",
+    "blurb": "Hits when one more card gains points on average. Does not track played cards.",
+    "games": 159775,
+    "rate": 0.3192,
+    "se": 0.0012,
+    "pointsPerRound": 20.09
+   },
+   {
+    "id": "risk-30",
+    "name": "30% risk cap",
+    "blurb": "Hits while the chance of busting is 30% or less.",
+    "games": 159892,
+    "rate": 0.3186,
+    "se": 0.0012,
+    "pointsPerRound": 19.43
+   },
+   {
+    "id": "points-30",
+    "name": "Stay at 30",
+    "blurb": "Banks as soon as the hand is worth 30 points or more.",
+    "games": 160359,
+    "rate": 0.3057,
+    "se": 0.0012,
+    "pointsPerRound": 19.47
+   },
+   {
+    "id": "points-25",
+    "name": "Stay at 25",
+    "blurb": "Banks as soon as the hand is worth 25 points or more.",
+    "games": 160199,
+    "rate": 0.2968,
+    "se": 0.0011,
+    "pointsPerRound": 19.79
+   },
+   {
+    "id": "cards-4",
+    "name": "Stay at 4 cards",
+    "blurb": "Banks after 4 number cards, whatever they are.",
+    "games": 160112,
+    "rate": 0.2814,
+    "se": 0.0011,
+    "pointsPerRound": 18.87
+   },
+   {
+    "id": "points-35",
+    "name": "Stay at 35",
+    "blurb": "Banks as soon as the hand is worth 35 points or more.",
+    "games": 160842,
+    "rate": 0.274,
+    "se": 0.0011,
+    "pointsPerRound": 18.39
+   },
+   {
+    "id": "cards-3",
+    "name": "Stay at 3 cards",
+    "blurb": "Banks after 3 number cards, whatever they are.",
+    "games": 160257,
+    "rate": 0.2593,
+    "se": 0.0011,
+    "pointsPerRound": 19.29
+   },
+   {
+    "id": "points-20",
+    "name": "Stay at 20",
+    "blurb": "Banks as soon as the hand is worth 20 points or more.",
+    "games": 159763,
+    "rate": 0.2284,
+    "se": 0.0011,
+    "pointsPerRound": 19.17
+   },
+   {
+    "id": "cards-5",
+    "name": "Stay at 5 cards",
+    "blurb": "Banks after 5 number cards, whatever they are.",
+    "games": 160170,
+    "rate": 0.2042,
+    "se": 0.001,
+    "pointsPerRound": 16.28
+   },
+   {
+    "id": "points-15",
+    "name": "Stay at 15",
+    "blurb": "Banks as soon as the hand is worth 15 points or more.",
+    "games": 159610,
+    "rate": 0.1201,
+    "se": 0.0008,
+    "pointsPerRound": 17.59
+   },
+   {
+    "id": "never",
+    "name": "Never stays",
+    "blurb": "Flip 7 or bust, every round.",
+    "games": 160044,
+    "rate": 0.0836,
+    "se": 0.0007,
+    "pointsPerRound": 10.03
+   },
+   {
+    "id": "coin",
+    "name": "Coin flipper",
+    "blurb": "Heads hit, tails stay.",
+    "games": 159326,
+    "rate": 0.0122,
+    "se": 0.0003,
+    "pointsPerRound": 12.37
+   }
+  ]
+ },
+ "caution": {
+  "games": 150000,
+  "rows": [
+   {
+    "caution": 0.3,
+    "rate": 0.1934,
+    "se": 0.001,
+    "pointsPerRound": 17.05
+   },
+   {
+    "caution": 0.4,
+    "rate": 0.2297,
+    "se": 0.0011,
+    "pointsPerRound": 18.73
+   },
+   {
+    "caution": 0.5,
+    "rate": 0.2522,
+    "se": 0.0011,
+    "pointsPerRound": 19.7
+   },
+   {
+    "caution": 0.6,
+    "rate": 0.26,
+    "se": 0.0011,
+    "pointsPerRound": 20.22
+   },
+   {
+    "caution": 0.7,
+    "rate": 0.2635,
+    "se": 0.0011,
+    "pointsPerRound": 20.53
+   },
+   {
+    "caution": 0.8,
+    "rate": 0.2618,
+    "se": 0.0011,
+    "pointsPerRound": 20.69
+   },
+   {
+    "caution": 0.9,
+    "rate": 0.258,
+    "se": 0.0011,
+    "pointsPerRound": 20.77
+   },
+   {
+    "caution": 1,
+    "rate": 0.2496,
+    "se": 0.0011,
+    "pointsPerRound": 20.78
+   },
+   {
+    "caution": 1.25,
+    "rate": 0.2292,
+    "se": 0.0011,
+    "pointsPerRound": 20.66
+   },
+   {
+    "caution": 1.5,
+    "rate": 0.21,
+    "se": 0.0011,
+    "pointsPerRound": 20.42
+   },
+   {
+    "caution": 2,
+    "rate": 0.1679,
+    "se": 0.001,
+    "pointsPerRound": 19.85
+   },
+   {
+    "caution": 3,
+    "rate": 0.1158,
+    "se": 0.0008,
+    "pointsPerRound": 18.92
+   }
+  ]
+ },
+ "mbti": {
+  "games": 1200000,
+  "rows": [
+   {
+    "type": "ISTJ",
+    "blurb": "Plays own hand · Counts cards · Ruthless · Banks early",
+    "games": 300548,
+    "rate": 0.2272,
+    "se": 0.0008
+   },
+   {
+    "type": "ISFJ",
+    "blurb": "Plays own hand · Counts cards · Gentle · Banks early",
+    "games": 300060,
+    "rate": 0.2067,
+    "se": 0.0007
+   },
+   {
+    "type": "INFJ",
+    "blurb": "Plays own hand · Trusts the gist · Gentle · Banks early",
+    "games": 299946,
+    "rate": 0.1837,
+    "se": 0.0007
+   },
+   {
+    "type": "INTJ",
+    "blurb": "Plays own hand · Trusts the gist · Ruthless · Banks early",
+    "games": 300419,
+    "rate": 0.2022,
+    "se": 0.0007
+   },
+   {
+    "type": "ISTP",
+    "blurb": "Plays own hand · Counts cards · Ruthless · Pushes on",
+    "games": 299642,
+    "rate": 0.2892,
+    "se": 0.0008
+   },
+   {
+    "type": "ISFP",
+    "blurb": "Plays own hand · Counts cards · Gentle · Pushes on",
+    "games": 299805,
+    "rate": 0.267,
+    "se": 0.0008
+   },
+   {
+    "type": "INFP",
+    "blurb": "Plays own hand · Trusts the gist · Gentle · Pushes on",
+    "games": 299966,
+    "rate": 0.2447,
+    "se": 0.0008
+   },
+   {
+    "type": "INTP",
+    "blurb": "Plays own hand · Trusts the gist · Ruthless · Pushes on",
+    "games": 299840,
+    "rate": 0.2671,
+    "se": 0.0008
+   },
+   {
+    "type": "ESTP",
+    "blurb": "Plays the table · Counts cards · Ruthless · Pushes on",
+    "games": 300235,
+    "rate": 0.3184,
+    "se": 0.0009
+   },
+   {
+    "type": "ESFP",
+    "blurb": "Plays the table · Counts cards · Gentle · Pushes on",
+    "games": 299608,
+    "rate": 0.2963,
+    "se": 0.0008
+   },
+   {
+    "type": "ENFP",
+    "blurb": "Plays the table · Trusts the gist · Gentle · Pushes on",
+    "games": 299699,
+    "rate": 0.2737,
+    "se": 0.0008
+   },
+   {
+    "type": "ENTP",
+    "blurb": "Plays the table · Trusts the gist · Ruthless · Pushes on",
+    "games": 300759,
+    "rate": 0.2975,
+    "se": 0.0008
+   },
+   {
+    "type": "ESTJ",
+    "blurb": "Plays the table · Counts cards · Ruthless · Banks early",
+    "games": 300046,
+    "rate": 0.2561,
+    "se": 0.0008
+   },
+   {
+    "type": "ESFJ",
+    "blurb": "Plays the table · Counts cards · Gentle · Banks early",
+    "games": 299738,
+    "rate": 0.2337,
+    "se": 0.0008
+   },
+   {
+    "type": "ENFJ",
+    "blurb": "Plays the table · Trusts the gist · Gentle · Banks early",
+    "games": 299455,
+    "rate": 0.2089,
+    "se": 0.0007
+   },
+   {
+    "type": "ENTJ",
+    "blurb": "Plays the table · Trusts the gist · Ruthless · Banks early",
+    "games": 300234,
+    "rate": 0.2274,
+    "se": 0.0008
+   }
+  ],
+  "letters": [
+   {
+    "a": "E",
+    "b": "I",
+    "aRate": 0.264,
+    "bRate": 0.236,
+    "diff": 0.028,
+    "se": 0.0004
+   },
+   {
+    "a": "S",
+    "b": "N",
+    "aRate": 0.2618,
+    "bRate": 0.2382,
+    "diff": 0.0236,
+    "se": 0.0004
+   },
+   {
+    "a": "T",
+    "b": "F",
+    "aRate": 0.2606,
+    "bRate": 0.2393,
+    "diff": 0.0213,
+    "se": 0.0004
+   },
+   {
+    "a": "J",
+    "b": "P",
+    "aRate": 0.2183,
+    "bRate": 0.2818,
+    "diff": -0.0635,
+    "se": 0.0004
+   }
+  ]
+ },
+ "duplicates": {
+  "games": 30000,
+  "rows": [
+   {
+    "held": 1,
+    "draws": 1402111,
+    "chance": 0.0934
+   },
+   {
+    "held": 2,
+    "draws": 1238951,
+    "chance": 0.1851
+   },
+   {
+    "held": 3,
+    "draws": 992905,
+    "chance": 0.2759
+   },
+   {
+    "held": 4,
+    "draws": 714075,
+    "chance": 0.3645
+   },
+   {
+    "held": 5,
+    "draws": 454307,
+    "chance": 0.4516
+   },
+   {
+    "held": 6,
+    "draws": 252461,
+    "chance": 0.5395
+   }
+  ]
+ },
+ "series": {
+  "games": 400000,
+  "hero": "Scoreboard watcher",
+  "rival": "Stay at 25",
+  "rows": [
+   {
+    "k": 1,
+    "series": 400000,
+    "chance": 0.332
+   },
+   {
+    "k": 3,
+    "series": 133333,
+    "chance": 0.3573
+   },
+   {
+    "k": 5,
+    "series": 80000,
+    "chance": 0.391
+   },
+   {
+    "k": 10,
+    "series": 40000,
+    "chance": 0.4518
+   },
+   {
+    "k": 20,
+    "series": 20000,
+    "chance": 0.5403
+   },
+   {
+    "k": 50,
+    "series": 8000,
+    "chance": 0.7051
+   },
+   {
+    "k": 100,
+    "series": 4000,
+    "chance": 0.85
+   },
+   {
+    "k": 200,
+    "series": 2000,
+    "chance": 0.953
+   }
+  ]
+ }
+}

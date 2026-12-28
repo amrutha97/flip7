@@ -1,0 +1,10 @@
+{
+  "name": "flip7-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "simulate": "node scripts/simulate.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}
