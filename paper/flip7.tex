@@ -1,0 +1,584 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in,headheight=14.5pt,headsep=12pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,microtype,enumitem,array}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=8pt]{caption}
+\usepackage[section]{placeins}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks,allcolors=blue!50!black]{hyperref}
+\urlstyle{same}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.65em}{}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.55em}{0.65em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.45em}
+\titlespacing*{\paragraph}{0pt}{0.95em}{0.55em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape How Much Extra Risk a Winner Should Take}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\clubpenalty=3000
+\widowpenalty=3000
+\displaywidowpenalty=3000
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1.25em}
+\setlist[enumerate]{topsep=4pt,itemsep=3pt,parsep=0pt}
+\setlist[description]{topsep=4pt,itemsep=3pt,parsep=0pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\eps}{\varepsilon}
+
+\definecolor{cA}{HTML}{1D4ED8}
+\definecolor{cB}{HTML}{C2410C}
+\definecolor{cC}{HTML}{047857}
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+\vspace*{0.15em}
+{\LARGE\bfseries How Much Extra Risk a Winner Should Take\par}
+\vspace{0.55em}
+{\large Optimal Stopping and Winner-Take-All Play in the Card Game Flip~7\par}
+\vspace{1.15em}
+{\large Amrutha Gujjar\par}
+\vspace{0.3em}
+{December 2026\par}
+\end{center}
+\vspace{0.85em}
+
+\begin{abstract}
+In the card game Flip~7 a player draws cards one at a time and may stop at any point to bank their sum, but a repeated number forfeits the round. The deck holds $n$ copies of the number $n$, so valuable cards are also the dangerous ones. We prove two results suggested by this game. First, consider decks with values $1,\dots,M$ and about $n^\alpha$ copies of $n$. As $M\to\infty$, play that maximises the expected score busts with probability tending to $1-e^{-1/2}\approx 39.3\%$, for every $\alpha>0$. Looking one card ahead is asymptotically optimal, and in Flip~7 it reduces to an inequality in which the size of the deck cancels. Second, we study what changes when only first place counts. Suppose $n$ players accumulate scores over $R$ rounds and each chooses a risk level $\theta$, with round mean $\mu(\theta)$ maximised at $\theta_0$ and standard deviation $\sigma(\theta)$. The best choice is $\theta_0+\kappa_n\,\sigma'(\theta_0)/(|\mu''(\theta_0)|\sqrt R)$ to leading order, whatever the opponents do at that scale, where $\kappa_n=(\E Z_{(n)}^2-1)/\E Z_{(n)}$ and $Z_{(n)}$ is the maximum of $n$ standard normals. Since $\kappa_2=0$ and $\kappa_n>0$ for $n\ge3$, extra risk pays only from the third player on. The same law holds for a race to a target in which simultaneous finishes are settled by lot. Exact computation and 46.8 million simulated games of the full 94-card game agree with this: with two players no stopping line we tested beats the score-maximising one by a detectable amount, while with eight players a bolder line raises the win rate from 12.5\% to 13.9\%. The real game rewards boldness somewhat more than the leading term predicts. We trace at least half of that difference, at every table size, to one rule: when several players pass 200 in the same round, the highest total wins.
+\end{abstract}
+
+{\small
+\quotation
+\noindent\textit{Keywords:} Flip~7, optimal stopping, winner-take-all contests, push-your-luck games.\\[2pt]
+\textit{MSC 2020:} 60G40, 91A60, 60F05.
+\endquotation
+}
+
+\section{Introduction}
+
+Take a deck with one 1, two 2s, three 3s, and so on up to twelve 12s. Turn over cards one at a time. You may stop whenever you like and score the sum of what you hold, but if a number repeats you score nothing. When should you stop?
+
+This is the core of \emph{Flip~7} (Eric Olsen, The Op Games, 2024). It belongs to the family of push-your-luck games whose best-studied member is the dice game Pig \cite{neller,haigh}. In Pig the chance of losing everything is the same on every roll. In Flip~7 the player builds the hazard: each card kept adds to the score, and also adds its remaining copies to the set of cards that end the round. The most valuable cards are the most plentiful, so they add the most danger.
+
+The game raises two questions that are easy to confuse. One is how to score the most points per round. The other is how to win, which means reaching 200 points ahead of everyone else. We give an asymptotic answer to each, and test both answers on the real game.
+
+\paragraph{Results.}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{An arithmetic of risk} (Section~\ref{sec:risk}). For a hand of $k$ positive numbers with sum $H$, the number of unseen cards that would bust it is $H-k$. Decks with affine multiplicities are the only ones in which $H$ and $k$ determine this count. The one-card look-ahead rule becomes an inequality that does not involve the number of cards left.
+\item \textbf{A universal bust rate} (Section~\ref{sec:universal}). In large decks, score-maximising play busts $1-e^{-1/2}\approx39.3\%$ of the time, whichever power law governs the multiplicities.
+\item \textbf{The price of ignoring second place} (Section~\ref{sec:wta}). When only first place pays, the optimal risk level rises by an explicit amount of order $R^{-1/2}$, proportional to a constant $\kappa_n$ that vanishes for two players and is positive for three or more. The same holds in a race to a target when simultaneous finishes are settled by lot.
+\item \textbf{Evidence} (Section~\ref{sec:evidence}). We test the predictions against exact calculations on the number cards and simulations of the full game, and account for the difference that remains.
+\end{enumerate}
+
+\paragraph{Related work.}
+Stopping before a loss that wipes out all gains is the \emph{burglar problem} \cite{haggstrom,ferguson}, usually posed with a constant hazard. Here the hazard comes from a birthday problem with unequal probabilities, whose limit laws were characterised by Camarri and Pitman \cite{camarri}. The time of the first repeat has a Rayleigh limit, and Theorem~\ref{thm:universal} is what optimal stopping against that limit gives. We have not found the statement in the literature. For Pig, Neller and Presser \cite{neller} computed the two-player policy that maximises the probability of winning, Haigh and Roters \cite{haigh} minimised the expected time to a target, and later work treats three or more players \cite{bonnet,zhu}.
+
+That winner-take-all contests reward risk is well known \cite{hvide,gaba,seel}. Gaba, Tsetlin and Winkler \cite{gaba} show that when fewer than half the contestants win, more variability is better, holding the mean fixed. The special role of the third player is also known. In an evolutionary model, Dekel and Scotchmer \cite{dekel} find that risk-taking is not selected when winner-take-all competition takes place in small groups. Gilpatric \cite{gilpatric} studies a one-shot tournament with symmetric, unimodal noise and shows that, when all contestants choose alike, a contestant's variance does not affect the chance of winning with two contestants and raises it with three or more, and that a penalty for finishing last pulls the other way. Parts (i), (ii) and (iv) of Corollary~\ref{cor:signs} are the counterparts of those results for contests of many rounds, where the central limit theorem supplies the symmetry. What Theorem~\ref{thm:wta} adds is the size of the effect when risk has a price. In a push-your-luck game variability is not free, because moving away from the score-maximising line lowers the mean, and the theorem gives the resulting optimum, its constant $\kappa_n$, and its decay with the length of the contest. Risk that responds to the current standings, safe when ahead and bold when behind, is studied in \cite{tsetlin,anderson}. We touch on it only in Section~\ref{sec:scoreboard}.
+
+For Flip~7 itself we know of no earlier paper, but there is good informal work. Murch \cite{murch} solves the solo game by dynamic programming and observes in simulation that a slightly riskier rule loses to a score-maximising one with two players and beats it with four and six. Theorem~\ref{thm:wta} explains that observation. Prasanna \cite{prasanna} also solves the solo game, and finds that looking one card ahead gives up a hundredth of a point per round. We find the same in Section~\ref{sec:universal}. His comparison of table sizes, with 2{,}000 games per setting, shows no change in the best rule. The changes we measure are about one percentage point of win rate, too small to see in samples of that size.
+
+\section{The game}\label{sec:game}
+
+The deck has 94 cards. There are 79 number cards: one 0, and $n$ copies of $n$ for $1\le n\le12$. Six modifiers add $2,4,6,8$ or $10$ points or double the sum of the number cards. Nine action cards (three each of Freeze, Flip Three and Second Chance) act on players. In each round players take turns to draw or stop. A repeated number busts the player, who scores 0 for the round. Holding seven different numbers ends the round for everyone and earns 15 extra points. The first player to reach 200 wins; if several pass 200 in the same round, the highest total wins.
+
+We use three models of increasing realism:
+\begin{description}[leftmargin=1.4em]
+\item[The $M$-deck:] values $1,\dots,M$ only, no bonus. Used for the limit theorem.
+\item[The number deck:] the 79 number cards with the seven-card bonus, reshuffled every round. Every quantity we need can be computed exactly.
+\item[The full game:] all 94 cards and all rules, simulated.
+\end{description}
+A \emph{line} $L$ is the policy that stops as soon as the hand is worth at least $L$.
+
+\section{The arithmetic of risk}\label{sec:risk}
+
+\begin{proposition}\label{prop:risk}
+Suppose a hand consists of $k$ distinct positive numbers with sum $H$, and no other cards have been seen from a deck of $N$ cards with $n$ copies of each number $n\geq 1$. The next card busts the hand with probability
+\[
+  \frac{H-k}{N-k}.
+\]
+More generally, let a deck contain $m_n\ge1$ copies of each $n\in\{1,\dots,M\}$, with $M\ge5$. The number of unseen cards that bust a hand is a function of $(H,k)$ alone if and only if $m_n$ is affine in $n$.
+\end{proposition}
+\begin{proof}
+A held number $n$ has $m_n-1$ copies left, so the count of dangerous cards is $\sum_{n\in\text{hand}}(m_n-1)$. If $m_n=an+b$ this equals $aH+(b-1)k$, which gives the formula when $a=1$, $b=0$. Conversely, suppose the count depends only on $(H,k)$, and let $g_i=m_{i+1}-m_i$. Comparing the hands $\{i,i+3\}$ and $\{i+1,i+2\}$ gives $g_i=g_{i+2}$. Comparing $\{i,i+4\}$ and $\{i+1,i+3\}$ gives $g_i=g_{i+3}$. For $M\ge5$ these relations connect all of $g_1,\dots,g_{M-1}$, so $g$ is constant.
+\end{proof}
+
+The hand $\{8,9,10\}$, for example, busts on the next card with probability $24/91$. The Flip~7 deck is therefore special: the score a player can see is, up to the correction $k$, a direct reading of the risk.
+
+The \emph{one-card rule} draws if and only if doing so raises the expected score of a player who will stop immediately afterwards.
+
+\begin{proposition}\label{prop:680}
+Consider a hand of at most five number cards and nothing else, drawn from the full Flip~7 deck. Let $H$ be its sum, $k$ the number of positive cards, and $Q$ the sum of the squares of its cards. Counting action cards as worth zero, the one-card rule draws if and only if
+\begin{equation}\label{eq:680}
+  H\,(H-k-1)+Q<680 .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $U$ be the number of unseen cards. Each unheld number $n$ contributes $n$ copies worth $n$, for a total of $\sum_{n=1}^{12}n^2-Q=650-Q$. The additive modifiers contribute $2+4+6+8+10=30$, and the doubling card contributes $H$. The expected gain is therefore $(680-Q+H)/U$. By Proposition~\ref{prop:risk} the expected loss is $H(H-k)/U$. The factor $1/U$ cancels.
+\end{proof}
+
+The cancellation is useful at the table: the player does not need to know how many cards remain. The rule is also close to a single number. Over all $2379$ such hands, \eqref{eq:680} draws on every hand worth at most 22 and stops on every hand worth at least 27. In between the cards matter, and it agrees with ``stop at 24'' on 94.9\% of them.
+
+\section{A universal bust rate}\label{sec:universal}
+
+Why is the critical number about 24, and what does it become in a larger deck? Fix $\alpha>0$. Let the deck contain $m_n=\lceil n^\alpha\rceil$ copies of the value $n$ for $1\le n\le M$, so that $\alpha=1$ is the Flip~7 pattern. A player draws without replacement, sees each card, and may stop at any time to bank the sum. A repeated value gives 0. Let $V_M$ be the largest expected score over all policies, and define
+\[
+  \lambda=\frac{(\alpha+1)^2}{2\alpha+1},\qquad a=\frac{\alpha+1}{\alpha+2}.
+\]
+
+\begin{theorem}\label{thm:universal}
+As $M\to\infty$,
+\[
+  V_M\sim \frac{a}{\sqrt{\lambda}}\,e^{-1/2}\,M^{3/2}.
+\]
+Any sequence of policies whose expected score is $(1+o(1))V_M$ busts with probability tending to
+\[
+  1-e^{-1/2}=0.3934\ldots,
+\]
+which does not depend on $\alpha$. Both the one-card rule and the fixed line $L_M=(a/\sqrt\lambda)M^{3/2}$ are such sequences.
+\end{theorem}
+
+For $\alpha=1$ the line is $L_M=M^{3/2}/\sqrt3$. At $M=12$ this is $24$ (exactly, since $12^{3/2}=24\sqrt3$).
+
+The idea is short. After $k=x\sqrt M$ safe draws the score is close to $aMk$ and the chance that the next card repeats is close to $\lambda k/M$. Both are nearly deterministic, because each is a sum of many small terms. Survival to $x$ then has probability $e^{-\lambda x^2/2}$, and the player maximises $x e^{-\lambda x^2/2}$. The maximum is at $\lambda x^2=1$, where the survival probability is $e^{-1/2}$ whatever $\lambda$ is.
+
+\begin{proof}
+Let $X_1,X_2,\dots$ be the values in the order drawn, continued through the whole shuffled deck. Let $N=\sum_n m_n\sim M^{\alpha+1}/(\alpha+1)$, and let $B$ be the index of the first repeated value, so that the hand is alive after $k$ draws when $B>k$. Write $S_k=\sum_{i\le k}X_i$ and $D_k=\sum_{i\le k}(m_{X_i}-1)$. On $\{B>k\}$ the conditional probability that draw $k+1$ repeats is $h_k=D_k/(N-k)$. Constants $c,C>0$ below depend only on $\alpha$ and may change from line to line.
+
+\emph{Step 1: concentration.} Each $X_i$ takes the value $n$ with probability $m_n/N$. Hence $\E X_i\sim aM$ and $\E m_{X_i}\sim M^\alpha(\alpha+1)/(2\alpha+1)$. Fix $K$. The Hoeffding--Serfling inequality for sampling without replacement \cite{serfling}, with a union bound over $k\le K\sqrt M$, gives in probability
+\begin{equation}\label{eq:conc}
+ \max_{k\le K\sqrt M}\bigl|S_k-aMk\bigr|=o(M^{3/2}),\qquad
+ \max_{k\le K\sqrt M}\Bigl|h_k-\frac{\lambda k}{M}\Bigr|=o(M^{-1/2}).
+\end{equation}
+
+\emph{Step 2: long hands are negligible.} We claim $\P(B>k)\le Ce^{-ck^2/M}$ for all $k$. Since $B\le M+1$, we may take $k\le M$. Values above $M/2$ make up at least a fixed fraction of the deck, and at most $M=o(N)$ cards are drawn, so each draw exceeds $M/2$ with conditional probability at least $c$. Outside an event of probability $Ce^{-ck}\le Ce^{-ck^2/M}$, then, at least $ck$ of the first $k/2$ draws exceed $M/2$. If those draws are distinct, each later draw repeats with conditional probability at least $ck\cdot cM^\alpha/N\ge ck/M$, and surviving another $k/2$ draws has probability at most $e^{-ck^2/M}$. This proves the claim. It follows that $\E[B\,\1\{B>K\sqrt M\}]\le\eps_K\sqrt M$ with $\eps_K\to0$ as $K\to\infty$. A surviving hand scores at most $M(B-1)$, so replacing a policy $\tau$ by $\tau\wedge\lfloor K\sqrt M\rfloor$ changes its expected score by at most $\eps_KM^{3/2}$ and its bust probability by at most $\eps_K$, after enlarging $\eps_K$. We may therefore assume $\tau\le K\sqrt M$.
+
+\emph{Step 3: change of measure.} Let $\Pi_k=\prod_{i<k}(1-h_i)$. The process $\1\{B>k\}/\Pi_k$ is a martingale with mean 1 for $k\le K\sqrt M$. It defines a measure $\Q$ under which no draw repeats. Since $h_i\le Ci/M$ always, $\Pi_k\ge e^{-CK^2}$ for large $M$, so the density is bounded and \eqref{eq:conc} also holds in $\Q$-probability. By optional stopping, for every policy $\tau\le K\sqrt M$,
+\[
+  \E\bigl[S_\tau\1\{B>\tau\}\bigr]=\E_\Q\bigl[S_\tau\Pi_\tau\bigr],\qquad
+  \P(B>\tau)=\E_\Q[\Pi_\tau].
+\]
+By \eqref{eq:conc}, uniformly over $k=x\sqrt M\le K\sqrt M$, we have $\Pi_k=e^{-\lambda x^2/2}+o(1)$ and $S_k=axM^{3/2}+o(M^{3/2})$ in $\Q$-probability. All these quantities are bounded after scaling, so with $\xi=\tau/\sqrt M$ and $g(x)=xe^{-\lambda x^2/2}$,
+\begin{equation}\label{eq:g}
+  M^{-3/2}\,\E\bigl[S_\tau\1\{B>\tau\}\bigr]=a\,\E_\Q[g(\xi)]+o(1),\qquad
+  \P(B>\tau)=\E_\Q\bigl[e^{-\lambda\xi^2/2}\bigr]+o(1),
+\end{equation}
+with errors uniform over policies.
+
+\emph{Step 4: conclusion.} The function $g$ has a unique maximum on $[0,\infty)$, at $x^*=\lambda^{-1/2}$, with value $e^{-1/2}\lambda^{-1/2}$. By \eqref{eq:g} no policy does asymptotically better than $ag(x^*)M^{3/2}$, and drawing exactly $\lfloor x^*\sqrt M\rfloor$ cards attains it. If a sequence of policies is asymptotically optimal, then $\xi\to x^*$ in $\Q$-probability, since $g$ is continuous and its maximiser is unique. The second part of \eqref{eq:g} then gives $\P(B>\tau)\to e^{-1/2}$. (Letting $K\to\infty$ at the end removes the truncation.)
+
+For the line $L_M$, \eqref{eq:conc} shows that $S_k$ first reaches $L_M$ when $k/\sqrt M\to x^*$. The one-card rule stops when $S_kD_k\ge\sum_{n\text{ unheld}}n\,m_n$. The right side is $(1+o(1))aMN$, because the held values remove at most $CkM^{\alpha+1}=o(M^{\alpha+2})$. By \eqref{eq:conc} the left side is $(1+o(1))\,aMk\cdot\lambda kN/M$ for $k$ of order $\sqrt M$. The two sides cross when $k^2\sim M/\lambda$, so again $\xi\to x^*$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\textwidth,height=6.4cm,xmode=log,xmin=3.3,xmax=150000,ymin=0.27,ymax=0.41,
+ xlabel={Largest card value $M$},ylabel={Bust probability},
+ yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+ legend style={at={(0.98,0.04)},anchor=south east,draw=none,fill=none,font=\small},legend cell align=left]
+\addplot[black,dashed,forget plot] coordinates {(3.3,0.393469) (150000,0.393469)};
+\node[anchor=south west,font=\small] at (axis cs:4,0.3935) {$1-e^{-1/2}$};
+\addplot[cA,only marks,mark=o] table[x=M,y=bust]{data/bust-exact.dat};
+\addlegendentry{$\alpha=1$, optimal play (exact)}
+\addplot[cA,mark=*,mark size=1.8] table[x=M,y=bust]{data/bust-10.dat};
+\addlegendentry{$\alpha=1$, one-card rule}
+\addplot[cB,mark=square*,mark size=1.6] table[x=M,y=bust]{data/bust-5.dat};
+\addlegendentry{$\alpha=1/2$, one-card rule}
+\addplot[cC,mark=triangle*,mark size=2] table[x=M,y=bust]{data/bust-20.dat};
+\addlegendentry{$\alpha=2$, one-card rule}
+\end{axis}
+\end{tikzpicture}
+\caption{Bust probability under score-maximising play. Open circles are exact dynamic programming over all $2^M$ hands. Filled marks are simulations of 400{,}000 rounds each (standard error below $0.0008$). The three deck shapes approach the same limit.}
+\label{fig:bust}
+\end{figure}
+
+Figure~\ref{fig:bust} shows the convergence, which is slow. At $M=12$ optimal play busts 31.1\% of the time. At $M=10^5$ the one-card rule busts $39.25\%$, $39.27\%$ and $39.16\%$ of the time for $\alpha=\tfrac12,1,2$. The value converges at a similar pace: for $\alpha=1$ the ratio of the exact optimum to the limit formula is $1.27$ at $M=12$ and $1.19$ at $M=20$, and the simulated ratio is $1.001$ at $M=10^5$. The theorem therefore explains the form of the stopping line, and gets its location nearly right at $M=12$, but its bust rate should not be read as a forecast for the 94-card game.
+
+The near-optimality of the one-card rule appears much earlier. In the number deck with the seven-card bonus, optimal play averages $18.565$ points a round and the one-card rule $18.562$.
+
+\section{When only first place counts}\label{sec:wta}
+
+The analysis so far maximises points. A game of Flip~7 pays only the winner. We now ask how this changes the optimal amount of risk.
+
+Let $n\ge2$ players accumulate scores over $R$ rounds. Player $i$ chooses a parameter $\theta_i$ in an open interval $\Theta$, and the player's round scores are independent draws from a law $F_{\theta_i}$ with mean $\mu(\theta_i)$ and standard deviation $\sigma(\theta_i)>0$. All players are independent. The highest total wins, and ties are shared equally. We assume:
+\begin{enumerate}[label=(A\arabic*),leftmargin=3em,itemsep=2pt]
+\item $\mu$ is $C^2$ with $\mu'(\theta_0)=0$ and $\mu''(\theta_0)<0$, and $\sigma$ is $C^1$.
+\item The standardised $R$-round total has distribution function $\Phi(x)-\frac{\gamma(\theta)}{6\sqrt R}(x^2-1)\varphi(x)+o(R^{-1/2})$, uniformly in $x$ and in $\theta$ near $\theta_0$, with $\gamma$ continuous.
+\end{enumerate}
+Here $\varphi$ and $\Phi$ are the standard normal density and distribution function. Assumption (A2) is the one-term Edgeworth expansion. It holds when third absolute moments are uniformly integrable and Cram\'er's condition holds uniformly near $\theta_0$ \cite{petrov}.
+
+Let $Z_{(n)}$ be the maximum of $n$ independent standard normal variables, and define
+\[
+  A_n=\frac{\E Z_{(n)}}{n},\qquad B_n=\frac{\E Z_{(n)}^2-1}{n},\qquad
+  \kappa_n=\frac{B_n}{A_n}=\frac{\E Z_{(n)}^2-1}{\E Z_{(n)}} .
+\]
+
+\begin{theorem}\label{thm:wta}
+Suppose one player uses $\theta_0+s/\sqrt R$ and the other $n-1$ players use $\theta_0+t/\sqrt R$. Under (A1) and (A2), the first player wins with probability
+\begin{equation}\label{eq:W}
+  W_R(s,t)=\frac1n+\frac{1}{\sqrt R}\left[
+  \frac{A_n\,\mu''(\theta_0)}{2\sigma(\theta_0)}\,(s^2-t^2)
+  +\frac{B_n\,\sigma'(\theta_0)}{\sigma(\theta_0)}\,(s-t)\right]+o\bigl(R^{-1/2}\bigr),
+\end{equation}
+uniformly for $s,t$ in compact sets. The leading term is maximised, for every $t$, by
+\begin{equation}\label{eq:sstar}
+  s^*=\kappa_n\,\frac{\sigma'(\theta_0)}{|\mu''(\theta_0)|}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Standardise all totals by the mean and standard deviation of a rival's total. Let $G$ and $H$ be the resulting distribution functions of a rival and of the first player. The first player's total has standardised mean and standard deviation
+\[
+ \delta=\sqrt R\,\frac{\mu(\theta_0+s/\sqrt R)-\mu(\theta_0+t/\sqrt R)}{\sigma(\theta_0+t/\sqrt R)}
+ =\frac{\mu''(\theta_0)(s^2-t^2)}{2\sigma(\theta_0)\sqrt R}+o(R^{-1/2}),
+\]
+\[
+ \rho=\frac{\sigma(\theta_0+s/\sqrt R)}{\sigma(\theta_0+t/\sqrt R)}
+ =1+\frac{\sigma'(\theta_0)(s-t)}{\sigma(\theta_0)\sqrt R}+o(R^{-1/2}).
+\]
+By (A2) and the continuity of $\gamma$, the skewness terms of $H$ and $G$ agree up to $o(R^{-1/2})$. Expanding $\Phi((y-\delta)/\rho)$ gives, uniformly in $y$,
+\begin{equation}\label{eq:HG}
+ H(y)-G(y)=-\bigl(\delta+(\rho-1)y\bigr)\varphi(y)+o(R^{-1/2}).
+\end{equation}
+The expansion in (A2) is continuous in $x$, so every atom of $H$ or $G$ has mass $o(R^{-1/2})$ and ties may be ignored. If the first player also used $t$, symmetry would give a winning probability of $1/n$. Subtracting that case and integrating by parts,
+\[
+ W_R(s,t)-\frac1n=\int G^{n-1}\,d(H-G)+o(R^{-1/2})=-\int(H-G)\,d\bigl(G^{n-1}\bigr)+o(R^{-1/2}).
+\]
+Insert \eqref{eq:HG}. The functions $\varphi(y)$ and $y\varphi(y)$ are bounded and continuous, and $G^{n-1}\to\Phi^{n-1}$ weakly, so
+\[
+ W_R(s,t)-\frac1n=\delta\int\varphi\,d(\Phi^{n-1})+(\rho-1)\int y\varphi\,d(\Phi^{n-1})+o(R^{-1/2}).
+\]
+It remains to identify the integrals. Integrating by parts with $\varphi'=-y\varphi$ and $(y\varphi)'=(1-y^2)\varphi$,
+\[
+ \int\varphi\,d(\Phi^{n-1})=\int y\,\varphi\,\Phi^{n-1}dy=\frac{\E Z_{(n)}}n,\qquad
+ \int y\varphi\,d(\Phi^{n-1})=\int(y^2-1)\varphi\,\Phi^{n-1}dy=\frac{\E Z_{(n)}^2-1}n,
+\]
+because $Z_{(n)}$ has density $n\varphi\Phi^{n-1}$. This proves \eqref{eq:W}. The bracket is a concave quadratic in $s$ whose maximiser does not involve $t$.
+\end{proof}
+
+The mechanism is a comparison of orders. At the top of the curve $\mu$, a small step in $\theta$ costs a \emph{second}-order amount of mean but buys a \emph{first}-order amount of variance. When variance has value, some extra risk is always worth taking.
+
+\begin{corollary}\label{cor:signs}
+\begin{enumerate}[label=(\roman*),itemsep=1pt,topsep=2pt]
+\item $\kappa_2=0$. With two players the score-maximising choice is optimal to this order.
+\item $\kappa_n>0$ for $n\ge3$. If $\sigma'(\theta_0)>0$, then for large $R$ the score-maximising choice loses to a slightly riskier one.
+\item $\kappa_n\sim\sqrt{2\log n}$ as $n\to\infty$.
+\item If the aim is instead to avoid finishing last, the optimal shift is $-s^*$.
+\item For bounded choices $s$, the profile in which everyone plays $\theta_0+s^*/\sqrt R$ is an $o(R^{-1/2})$-equilibrium. Every sequence of symmetric equilibria $\theta_0+t_R/\sqrt R$ with $t_R$ bounded and interior satisfies $t_R\to s^*$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+Folding the integral at zero,
+\[
+ B_n=(n-1)\int y\,\varphi^2\,\Phi^{n-2}\,dy=(n-1)\int_0^\infty y\,\varphi(y)^2\bigl[\Phi(y)^{n-2}-\Phi(-y)^{n-2}\bigr]dy ,
+\]
+which is zero for $n=2$ and positive for $n\ge3$. This gives (i) and (ii). Part (iii) follows from $\E Z_{(n)}^j\sim(2\log n)^{j/2}$ for $j=1,2$. For (iv), reflect all scores: the probability of finishing last has the expansion \eqref{eq:W} with the sign of the $A_n$ term reversed, so the probability of \emph{not} finishing last has the sign of the $B_n$ term reversed. Part (v) follows because the maximiser in \eqref{eq:sstar} is the same for every $t$ and the error is uniform on compact sets.
+\end{proof}
+
+Table~\ref{tab:kappa} lists $\kappa_n$. Most of the effect arrives early: the step from two players to three is as large as the step from four to about six and a half.
+
+\begin{table}[htbp]
+\centering
+\caption{The constant $\kappa_n$ that converts the number of players into extra risk.}
+\label{tab:kappa}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+$n$ & 2 & 3 & 4 & 5 & 6 & 8 & 10 & 20 & 100\\
+\midrule
+$\kappa_n$ & 0 & 0.326 & 0.536 & 0.688 & 0.806 & 0.983 & 1.113 & 1.480 & 2.182\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Integer scores]\label{rem:lattice}
+Flip~7 scores are integers, so (A2) fails as stated: totals have atoms of order $R^{-1/2}$. Sharing ties equally repairs this. The payoff then depends on $G$ through $(G(y-)+G(y))/2$ up to $O(R^{-1})$, and at lattice points the order-$R^{-1/2}$ sawtooth in the lattice Edgeworth expansion cancels from that average. The more serious approximation is that $L$ is an integer rather than a continuous parameter. In Section~\ref{sec:evidence} we handle it by smoothing $\mu$ and $\sigma$ in $L$.
+\end{remark}
+
+\begin{remark}[Combining the two theorems]
+In the limit of Theorem~\ref{thm:universal}, a line at $x$ times the score-maximising one banks $x$ (in units of $L_M$) with probability $e^{-x^2/2}$ and nothing otherwise. Then $\mu''(1)=-2q$ and $\sigma'(1)=\frac12\sqrt{q/(1-q)}$ with $q=e^{-1/2}$, and \eqref{eq:sstar} suggests that a winner should raise the line by the factor
+\[
+  1+\frac{\kappa_n}{4\sqrt{q(1-q)}\,\sqrt R}\approx1+\frac{0.51\,\kappa_n}{\sqrt R}.
+\]
+This is a heuristic, since the two limits are taken one after the other. With $L=24$, $R=8.5$ and four players it gives an increase of about $2.3$ points.
+\end{remark}
+
+\subsection{Races to a target}\label{sec:race}
+
+Flip~7 is not played over a fixed number of rounds. It is a race: every player plays each round, the game ends with the first round in which some total reaches a target $T$, and the highest total then wins. The analysis above carries over to races, except for the way a shared finish is settled.
+
+\begin{proposition}\label{prop:race}
+Let round scores be nonnegative and assume (A1) and (A2). Consider a race to $T$ in which, if several players first reach $T$ in the same round, the winner is drawn by lot among them. Put $R=T/\mu(\theta_0)$. If one player uses $\theta_0+s/\sqrt R$ and the others use $\theta_0+t/\sqrt R$, then as $T\to\infty$ the first player's winning probability satisfies \eqref{eq:W}, uniformly for $s,t$ in compact sets. In particular the best choice is again \eqref{eq:sstar}.
+\end{proposition}
+\begin{proof}
+Let $\tau_i$ be the first round after which player $i$'s total $S_i(r)$ is at least $T$. Scores are nonnegative, so $\{\tau_i>r\}=\{S_i(r)<T\}$. Drawing lots among the players with the smallest $\tau_i$ has the same effect as giving each player an independent uniform variable $U_i$ on $(0,1)$ and awarding the game to the smallest $\tau_i-U_i$. Let $\bar G(y)=\P(\tau-U>y)$ for a rival and $\bar H(y)$ for the first player. Both functions are continuous, and between consecutive integers they interpolate linearly the values $\bar G(r)=\P(S(r)<T)$. The integration by parts in the proof of Theorem~\ref{thm:wta} now gives, with no error term,
+\[
+  W=\frac1n+\int(\bar H-\bar G)\,d\bigl(\bar G^{\,n-1}\bigr).
+\]
+Write $\mu_t,\sigma_t$ for the rivals' mean and standard deviation, and $x_r=(T-r\mu_t)/(\sigma_t\sqrt r)$. After $r$ rounds a rival's total has mean $r\mu_t$ and standard deviation $\sigma_t\sqrt r$. In those units the first player's total has mean $\delta_r=\delta\sqrt{r/R}$ and standard deviation $\rho$, with $\delta$ and $\rho$ as in the proof of Theorem~\ref{thm:wta}. By (A2), $\bar G(r)$ and $\bar H(r)$ equal $\Phi(x_r)$ and $\Phi((x_r-\delta_r)/\rho)$ plus skewness terms that agree up to $o(R^{-1/2})$, uniformly for $R/2\le r\le3R/2$. Chebyshev's inequality gives $\P(|\tau-R|>R/2)=O(1/R)$, so other values of $r$ contribute $O(1/R)$ to the integral. Since $\mu_t-\mu(\theta_0)=O(1/R)$, the definition of $x_r$ gives $|\sqrt{r/R}-1|\le C(1+|x_r|)/\sqrt R$ in this range. Hence $(\delta_r-\delta)\varphi(x_r)=O(1/R)$ and
+\[
+  \bar H(r)-\bar G(r)=-\bigl(\delta+(\rho-1)x_r\bigr)\varphi(x_r)+o(R^{-1/2}),
+\]
+which is \eqref{eq:HG} with $x_r$ in place of $y$. Consecutive values of $x_r$ differ by $O(R^{-1/2})$, so the same estimate holds between integers. Finally, $x_r$ decreases as $r$ grows, and $\bar G$, as a function of $x$, converges to $\Phi$. Changing the variable of integration from $y$ to $x$ turns the integral into
+\[
+  \delta\int\varphi\,d(\Phi^{n-1})+(\rho-1)\int x\varphi\,d(\Phi^{n-1})+o(R^{-1/2}),
+\]
+and the proof ends as that of Theorem~\ref{thm:wta} does.
+\end{proof}
+
+\begin{remark}[The finish in Flip~7]\label{rem:finish}
+In Flip~7 a shared finish goes to the highest total, not to a lot. Shared finishes are common. Their probability is of order $R^{-1/2}$, and in the model of Section~\ref{sec:gap} they end a fifth of four-player games. Within a shared finish, the two rules differ only as far as the players' score distributions differ, and for lines within $O(R^{-1/2})$ of each other that difference is again of order $R^{-1/2}$. This suggests that the game's rule changes the winning probability, and the best line, by an amount of order $1/R$, which is one order beyond Proposition~\ref{prop:race}. The direction is clear. A player who reaches the target in the last round did not bust in that round, and among players who did not bust, one with a higher line banks more. Section~\ref{sec:gap} shows that this is the largest single reason why the real game rewards more risk than \eqref{eq:sstar} predicts.
+\end{remark}
+
+\section{Evidence}\label{sec:evidence}
+
+\subsection{Exact tournaments with the number deck}
+
+For the number deck we computed the exact distribution of a round's score for every line $L$ from 10 to 50, by a forward pass over all $2^{13}$ hands. The highest mean is $18.52$, at $L_0=23$. Convolving these laws gives the exact winning probability of any line against any other over $R$ independent rounds.
+
+For the prediction \eqref{eq:sstar} we fitted quadratics to the exact $\mu(L)$ and $\sigma(L)$ within six points of $L_0$, which gives a smoothed peak at $23.2$, $\mu''=-0.0600$ and $\sigma'=0.702$. No winning probability enters the prediction.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\textwidth,height=6.4cm,xmin=0.06,xmax=0.335,ymin=22,ymax=28.4,
+ xlabel={$1/\sqrt R$ \quad(longer contests to the left)},ylabel={Best line against rivals at 23},
+ xtick={0.1,0.15,0.2,0.25,0.3},ytick={23,24,25,26,27,28},
+ xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+ legend style={at={(0.02,0.98)},anchor=north west,draw=none,fill=none,font=\small},legend cell align=left]
+\addplot[cC,only marks,mark=triangle*,mark size=2.6] table[x=x,y=exact]{data/horizon-10.dat};
+\addlegendentry{10 players}
+\addplot[cB,only marks,mark=square*,mark size=2] table[x=x,y=exact]{data/horizon-4.dat};
+\addlegendentry{4 players}
+\addplot[cA,only marks,mark=*,mark size=2.2] table[x=x,y=exact]{data/horizon-2.dat};
+\addlegendentry{2 players}
+\addplot[cC,thick] table[x=x,y=formula]{data/horizon-10.dat};
+\addplot[cB,thick] table[x=x,y=formula]{data/horizon-4.dat};
+\addplot[cA,thick] table[x=x,y=formula]{data/horizon-2.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Contests over $R=10,20,40,80,160$ rounds with the number deck. Marks: exact best line, with the maximum interpolated between integers. Lines: the prediction of Theorem~\ref{thm:wta}.}
+\label{fig:horizon}
+\end{figure}
+
+Figure~\ref{fig:horizon} compares the two. With two players the best integer line is $23$ at every horizon from 10 to 160 rounds, the same as the score-maximising line. With ten players it falls from $27$ at $R=10$ to $24$ at $R=160$, along the predicted $R^{-1/2}$ path. At $R=5$, outside the plot, the asymptotic formula overshoots: for ten players it predicts $29.0$ against an exact value of $26.0$.
+
+\subsection{Exact races with the number deck}
+
+The same laws give exact results for a race to 200 in which all players complete each round. Table~\ref{tab:race} compares the best line with \eqref{eq:sstar} at $R=200/\mu(L_0)=10.8$. The two-player result is again exactly $L_0$. For three to five players the best line is slightly above the prediction, and beyond that it stays at 26 while the prediction keeps rising. In most cases a line that is its own best reply exists, which makes it a symmetric equilibrium among fixed lines.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact race to 200 with the number deck. ``Best line'' is the best reply to rivals at $L_0=23$, and ``win rate'' is its winning probability. A dash means that no single line is a best reply to itself.}
+\label{tab:race}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Players & 2 & 3 & 4 & 5 & 6 & 8 & 10\\
+\midrule
+Predicted line \eqref{eq:sstar} & 23.2 & 24.4 & 25.1 & 25.6 & 26.1 & 26.7 & 27.2\\
+Best line & 23 & 25 & 26 & 26 & 26 & 26 & 26\\
+Win rate (\%) & 50.0 & 34.4 & 26.8 & 22.3 & 19.2 & 15.3 & 12.9\\
+Even share (\%) & 50.0 & 33.3 & 25.0 & 20.0 & 16.7 & 12.5 & 10.0\\
+Symmetric equilibrium & 23 & 26 & 26 & 26 & 26 & 27 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:targets} extends the comparison to longer races and separates the two ways of settling a shared finish. The interpolated values are uneven, because $\mu$ and $\sigma$ are not smooth functions of an integer line, but two things are clear. First, the best line approaches the prediction as the race lengthens, as Proposition~\ref{prop:race} says it should. At $T=3200$ it is within $0.1$ points of the exact best line for a contest of 160 rounds (Figure~\ref{fig:horizon}), at every table size. Second, giving a shared finish to the highest total raises the best line in 22 of the 25 combinations of target and table size. The rise averages $0.3$ points at $T=200$ and roughly halves each time the race doubles in length, as an effect of order $1/R$ should (Remark~\ref{rem:finish}).
+
+\begin{table}[htbp]
+\centering
+\caption{Exact races to a target $T$ with the number deck, against rivals at $L_0=23$. Entries are best lines, interpolated as in Figure~\ref{fig:horizon}: the prediction \eqref{eq:sstar} with $R=T/\mu(L_0)$, the exact value when a shared finish is settled by lot, and the exact value when the highest total wins it. The last column is the difference between the last two, averaged over tables of 2, 3, 4, 6 and 10 players.}
+\label{tab:targets}
+\begin{tabular}{@{}rrccccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{4 players} & \multicolumn{3}{c}{10 players} & Mean rise\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+$T$ & $R$ & \eqref{eq:sstar} & Lot & Total & \eqref{eq:sstar} & Lot & Total & from total\\
+\midrule
+200 & 10.8 & 25.1 & 25.6 & 25.6 & 27.2 & 25.8 & 26.5 & 0.32\\
+400 & 21.6 & 24.5 & 24.9 & 24.9 & 26.0 & 25.3 & 26.3 & 0.26\\
+800 & 43.2 & 24.2 & 24.0 & 24.3 & 25.2 & 25.3 & 25.4 & 0.14\\
+1600 & 86.4 & 23.9 & 23.3 & 23.4 & 24.6 & 24.7 & 24.8 & 0.07\\
+3200 & 172.8 & 23.7 & 23.2 & 23.2 & 24.2 & 24.1 & 24.2 & 0.04\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The full game}
+
+Finally we simulated the complete 94-card game: modifiers, action cards, a deck that is reshuffled only when it runs out, and a race to 200. One player used a line $L$ between 20 and 38 while all rivals stopped at 26, close to the line with the highest mean score. Each combination of $L$ and table size was played 400{,}000 times, and further runs used rivals at 29, for 46.8 million games in total. Every player draws when holding a Second Chance, since the next card then cannot bust them, and uses action cards by the same fixed rule.
+
+We compare the simulated win rates with two curves. The first is the normal approximation behind Theorem~\ref{thm:wta},
+\[
+  \int\varphi(z)\,\Phi\!\left(\frac{\sqrt R\,(\mu(L)-\mu(26))+\sigma(L)z}{\sigma(26)}\right)^{n-1}\!dz ,
+\]
+where $\mu(L)$ and $\sigma(L)$ are measured per round and $R$ is the mean number of rounds in a game (between 8.2 and 9.2). The second, described in Section~\ref{sec:gap}, keeps the whole distribution of a round's score and the rules of the race. Neither has a parameter fitted to a win rate.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\textwidth,height=6.15cm,xmin=19.5,xmax=38.5,ymin=0.55,ymax=1.17,
+ xlabel={Stopping line $L$},ylabel={Win rate $\times$ number of players},
+ yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=1},
+ legend style={at={(0.5,0.04)},anchor=south,draw=none,fill=none,font=\small},legend cell align=left]
+\addplot[black,dashed,forget plot] coordinates {(19.5,1) (38.5,1)};
+\addplot[cC,only marks,mark=triangle*,mark size=2.4] table[x=line,y=sim]{data/table-26-8.dat};
+\addlegendentry{8 players}
+\addplot[cB,only marks,mark=square*,mark size=1.8] table[x=line,y=sim]{data/table-26-4.dat};
+\addlegendentry{4 players}
+\addplot[cA,only marks,mark=*,mark size=2] table[x=line,y=sim]{data/table-26-2.dat};
+\addlegendentry{2 players}
+\addplot[cC,thin,densely dashed] table[x=line,y=normal]{data/table-26-8.dat};
+\addplot[cB,thin,densely dashed] table[x=line,y=normal]{data/table-26-4.dat};
+\addplot[cA,thin,densely dashed] table[x=line,y=normal]{data/table-26-2.dat};
+\addplot[cC,thick] table[x=line,y=indep]{data/table-26-8.dat};
+\addplot[cB,thick] table[x=line,y=indep]{data/table-26-4.dat};
+\addplot[cA,thick] table[x=line,y=indep]{data/table-26-2.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{The full game against rivals who stop at 26. Marks: simulation, 400{,}000 games each. Dashed curves: the normal approximation. Solid curves: independent players racing to 200, computed exactly from the simulated score distributions (Section~\ref{sec:gap}). The horizontal line is an even share.}
+\label{fig:full}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{The full game against rivals who stop at 26. Peaks come from a quadratic fit within five points of the best line. The standard error of each win rate is at most 0.08 percentage points.}
+\label{tab:full}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Players & 2 & 3 & 4 & 6 & 8\\
+\midrule
+Peak of mean score & 25.9 & 25.8 & 25.6 & 25.0 & 24.5\\
+Peak of win rate & 26.6 & 28.2 & 29.1 & 30.8 & 31.8\\
+\midrule
+Win rate at 26 (\%) & 49.9 & 33.5 & 25.0 & 16.7 & 12.5\\
+Best win rate (\%) & 49.9 & 33.8 & 25.9 & 17.9 & 13.9\\
+\quad at line & 25 & 28 & 30 & 31 & 31\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:full} and Table~\ref{tab:full} support three conclusions.
+
+\emph{Two players are different.} With two players the lines 25, 26 and 27 win $49.94\%$, $49.90\%$ and $49.92\%$ of games, which are indistinguishable from each other and from an even share. No line does detectably better.
+
+\emph{With three or more, the winning line separates from the scoring line, and the gap grows.} The line with the highest mean score falls slightly as the table grows, from 25.9 to 24.5. The line that wins most often moves the other way, from 26.6 to 31.8. With eight players, moving from 26 to 31 raises the win rate from $12.5\%$ to $13.9\%$, about 11\% more wins, for a player who scores fewer points per round.
+
+\emph{The normal approximation gets the shape right but errs low.} It understates the value of bold lines, visibly so with eight players. Its peak lies below the simulated one at every table size, by between $0.6$ and $2.0$ points. The next subsection accounts for that difference.
+
+The conclusion does not rest on rivals playing at 26. Against three rivals who stop at 29, the best line in simulation is 29 itself ($24.98\%\pm0.07$, against $24.82\%$ at 28 and $24.79\%$ at 30). This is consistent with a symmetric equilibrium near 29 for four players, as part (v) of Corollary~\ref{cor:signs} leads us to expect.
+
+\subsection{Why the real game rewards more risk}\label{sec:gap}
+
+The normal approximation leaves out four things: the shape of the score distributions, the fact that the game is a race, the rule for a shared finish, and dependence between players. These can be separated. In every simulated game we recorded the round scores of the player under test and of the rivals. Now treat the players as independent, each drawing round scores from the distribution recorded for them. The winning probability of such players can be computed exactly by convolution, under any rules for the contest. Table~\ref{tab:gap} does this under three sets of rules and compares the results with the normal approximation and with the simulation.
+
+\begin{table}[htbp]
+\centering
+\caption{Where the best line comes from, in the full game against rivals who stop at 26. Models (b) to (d) treat players as independent and use the simulated distribution of each player's round score. Model (b) plays the mean number of rounds of a game, interpolating between whole numbers. Peaks are fitted as in Table~\ref{tab:full}. The lower rows give the root-mean-square difference from the simulated win rates over the 19 lines, in percentage points.}
+\label{tab:gap}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+ & Players & 2 & 3 & 4 & 6 & 8\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Peak of win rate}}\\
+(a) & Normal approximation & 26.0 & 27.4 & 28.2 & 29.3 & 29.8\\
+(b) & Fixed number of rounds & 26.1 & 27.5 & 28.3 & 29.5 & 30.2\\
+(c) & Race, shared finish settled by lot & 26.1 & 27.5 & 28.3 & 29.3 & 30.2\\
+(d) & Race, highest total wins & 26.6 & 28.1 & 29.0 & 30.2 & 31.2\\
+ & Simulation & 26.6 & 28.2 & 29.1 & 30.8 & 31.8\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Error in win rates (percentage points)}}\\
+(a) & Normal approximation & 0.56 & 0.80 & 0.92 & 0.97 & 0.91\\
+(b) & Fixed number of rounds & 0.51 & 0.65 & 0.77 & 0.78 & 0.72\\
+(d) & Race, highest total wins & 0.06 & 0.20 & 0.30 & 0.33 & 0.31\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{The shape of the distributions matters little.} Replacing the normal law by the exact distribution of a total, from (a) to (b), moves the peak by at most $0.4$ points.
+
+\emph{Racing matters little.} Replacing a fixed number of rounds by a race to 200 in which a shared finish is settled by lot, from (b) to (c), moves the peak by at most $0.2$ points. This is what Proposition~\ref{prop:race} leads us to expect.
+
+\emph{The rule for a shared finish matters most.} Giving a shared finish to the highest total, from (c) to (d), raises the peak by $0.5$ to $1.0$ points. That is at least half of the whole difference between (a) and the simulation at every table size, and more than two thirds of it at tables of two to four. Shared finishes are frequent enough to carry this weight. In model (d) with every player at 26, two or more players pass 200 in the final round in 11\% of two-player games, 21\% of four-player games and 29\% of eight-player games.
+
+\emph{Dependence accounts for the rest.} Model (d) and the simulation agree to within $0.2$ points at tables of two to four and differ by $0.6$ points at six and eight. This remainder is what independent players cannot reproduce. In the real game players draw from one deck, which carries over from round to round, a Flip~7 ends the round for everyone, and action cards are aimed at particular rivals. We have not separated these. The dependence is weak by the usual measure: the scores of two players in the same round have a correlation of about $-0.01$.
+
+Model (d) also reproduces the win rates themselves (the solid curves in Figure~\ref{fig:full}). Its error over the 19 lines is between $0.06$ and $0.33$ percentage points, against $0.56$ to $0.97$ for the normal approximation. To that accuracy, a table of Flip~7 players behaves like independent players in a race, each described by the distribution of one round's score.
+
+\subsection{What a fixed line leaves out}\label{sec:scoreboard}
+
+A fixed line ignores the scoreboard. In an earlier set of experiments with the same simulator, one player faced three rivals who stop at 25, with one million games per rule. Moving the line from 25 to 28 raised the win rate from $24.95\%$ to $26.31\%$. Adding one more rule raised it to $29.69\%$: never stop below a winning total that a rival has already banked, and stop once the game is won. Knowing when the last round has arrived was thus worth more than twice as much as the static shift. The two effects have the same source. In the last round a loss by one point and a loss by fifty pay the same, and the static shift spreads that fact thinly over the whole game.
+
+\section{Discussion}
+
+\paragraph{Advice for players.} To score points, stop at about 24 or 25. To win, do the same against one opponent, and stop in the high twenties against three or more. Do not treat a bust as evidence of a mistake: the lines that win most often at tables of four to eight bust in roughly 38\% to 41\% of rounds.
+
+\paragraph{Beyond the game.} Theorem~\ref{thm:wta} uses nothing about cards. It applies when competitors repeatedly choose a risk level, performance adds up, only the top place is rewarded, and the choice with the best average is an interior one. Examples might include sales contests, research groups racing for priority, and fund managers ranked by annual return, for whom risk-taking that responds to rank is documented \cite{brown}. In such settings it predicts a small, systematic departure from the best average choice. The departure grows with the number of competitors, shrinks like the inverse square root of the number of rounds, is absent in a duel, and reverses when the aim is to avoid last place.
+
+\paragraph{Limitations and open problems.} Theorem~\ref{thm:universal} describes large decks, and at $M=12$ its bust rate is still eight percentage points from the limit. Theorem~\ref{thm:wta} and Proposition~\ref{prop:race} cover contests of fixed length and races settled by lot, with independent players and policies that ignore the score. They give the leading term only, and at the eight or nine rounds of a real game the next term is not small: the measured best line is $0.6$ to $2.0$ points above the one the normal approximation gives. Section~\ref{sec:gap} identifies where that comes from but does not derive it. The account there also rests on one simulator and one fixed way of playing action cards. Three questions seem natural.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item What is the term of order $1/R$ in the best line for a race in which the highest total wins a shared finish? Remark~\ref{rem:finish} and Table~\ref{tab:targets} indicate its order and sign, and Table~\ref{tab:gap} indicates that at the length of a real game it is the larger part of the error.
+\item What is the rate of convergence of the bust probability to $1-e^{-1/2}$? In Figure~\ref{fig:bust} the gap appears to shrink roughly like $M^{-1/2}$.
+\item What does equilibrium look like when policies may depend on the scoreboard? For two players this is a zero-sum stochastic game in the style of \cite{neller}. For three or more, pure equilibria may fail to exist, as reported for Pig \cite{bonnet}.
+\end{enumerate}
+
+\paragraph{Code and data.} The rules engine, experiment scripts and data are in the directory \texttt{paper} at \url{https://github.com/amrutha97/flip7}. All simulations use fixed seeds.
+
+{\small
+\begin{thebibliography}{99}
+\bibitem{anderson} A.~Anderson and L.~M.~B. Cabral. Go for broke or play it safe? Dynamic competition with choice of variance. \emph{RAND Journal of Economics} 38 (2007), no.~3, 593--609.
+\bibitem{bonnet} F.~Bonnet, T.~W. Neller and S.~Viennot. Towards optimal play of three-player Piglet and Pig. \emph{AAAI Workshop on Reinforcement Learning in Games}, 2019.
+\bibitem{brown} K.~C. Brown, W.~V. Harlow and L.~T. Starks. Of tournaments and temptations: an analysis of managerial incentives in the mutual fund industry. \emph{Journal of Finance} 51 (1996), no.~1, 85--110.
+\bibitem{camarri} M.~Camarri and J.~Pitman. Limit distributions and random trees derived from the birthday problem with unequal probabilities. \emph{Electronic Journal of Probability} 5 (2000), paper no.~2, 1--18.
+\bibitem{dekel} E.~Dekel and S.~Scotchmer. On the evolution of attitudes towards risk in winner-take-all games. \emph{Journal of Economic Theory} 87 (1999), no.~1, 125--143.
+\bibitem{ferguson} T.~S. Ferguson. \emph{Optimal Stopping and Applications}. Electronic text, UCLA. \url{https://www.math.ucla.edu/~tom/Stopping/Contents.html}.
+\bibitem{gaba} A.~Gaba, I.~Tsetlin and R.~L. Winkler. Modifying variability and correlations in winner-take-all contests. \emph{Operations Research} 52 (2004), no.~3, 384--395.
+\bibitem{gilpatric} S.~M. Gilpatric. Risk taking in contests and the role of carrots and sticks. \emph{Economic Inquiry} 47 (2009), no.~2, 266--277.
+\bibitem{haggstrom} G.~W. Haggstrom. Optimal stopping and experimental design. \emph{Annals of Mathematical Statistics} 37 (1966), no.~1, 7--29.
+\bibitem{haigh} J.~Haigh and M.~Roters. Optimal strategy in a dice game. \emph{Journal of Applied Probability} 37 (2000), no.~4, 1110--1116.
+\bibitem{hvide} H.~K. Hvide. Tournament rewards and risk taking. \emph{Journal of Labor Economics} 20 (2002), no.~4, 877--898.
+\bibitem{murch} S.~Murch. \emph{flip7}: a solver and simulator for Flip~7. GitHub repository, 2026. \url{https://github.com/stevemur/flip7}.
+\bibitem{neller} T.~W. Neller and C.~G.~M. Presser. Optimal play of the dice game Pig. \emph{The UMAP Journal} 25 (2004), no.~1, 25--47.
+\bibitem{petrov} V.~V. Petrov. \emph{Sums of Independent Random Variables}. Springer, 1975.
+\bibitem{prasanna} R.~K. Prasanna. When to stop flipping in Flip~7. Blog post, 16 October 2026. \url{https://www.ramkprasanna.com/posts/flip7-strategy}.
+\bibitem{seel} C.~Seel and P.~Strack. Gambling in contests. \emph{Journal of Economic Theory} 148 (2013), no.~5, 2033--2048.
+\bibitem{serfling} R.~J. Serfling. Probability inequalities for the sum in sampling without replacement. \emph{Annals of Statistics} 2 (1974), no.~1, 39--48.
+\bibitem{tsetlin} I.~Tsetlin, A.~Gaba and R.~L. Winkler. Strategic choice of variability in multiround contests and contests with handicaps. \emph{Journal of Risk and Uncertainty} 29 (2004), no.~2, 143--158.
+\bibitem{zhu} T.~Zhu, M.~Ma, L.~Chen and Z.~Liu. Optimal strategy of the simultaneous dice game Pig for multiplayers: when reinforcement learning meets game theory. \emph{Scientific Reports} 13 (2023), 8142.
+\end{thebibliography}
+}
+
+\end{document}
