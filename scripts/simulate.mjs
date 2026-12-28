@@ -1,9 +1,9 @@
 // Runs every experiment behind the Findings page and writes data/results.json.
 // Usage: node scripts/simulate.mjs [scale]   (scale 0.05 is a quick smoke run)
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { playGame, makeRng, handScore } from '../js/engine.js';
+import { playGame, makeRng, handScore, unseen } from '../js/engine.js';
 import {
-  plainRules, personas, points, counter, never, fromId, MBTI_TYPES,
+  plainRules, personas, points, counter, never, fromId, fromProfile, hitOdds, MBTI_TYPES, CAUTION,
 } from '../js/strategies.js';
 
 const SEED = 7;
@@ -196,12 +196,65 @@ const out = { meta: { seed: SEED, tableSize: TABLE } };
   out.series = { games: n, hero: hero.name, rival: rival.name, rows };
 }
 
+// 8. What each habit is worth: an odds player with one habit changed, against
+// three plain odds players.
+{
+  const n = games(150000);
+  const habits = [
+    ['counts', { counts: true }],
+    ['scoreboard', { scoreboard: true }],
+    ['bold', { caution: CAUTION.P }],
+    ['careful', { caution: CAUTION.J }],
+    ['gentle', { actions: 'gentle' }],
+    ['tilt', { tilt: 'bolder' }],
+    ['gunshy', { tilt: 'careful' }],
+    ['comeback', { comeback: true }],
+    ['chase7', { chase7: true }],
+    ['none', {}], // control: should come out at 25%
+  ];
+  out.habits = {
+    games: n,
+    rows: habits.map(([key, spec], i) => ({ key, ...heroRate(fromProfile(spec), fromProfile({}), n, SEED + 700 + i) })),
+  };
+}
+
+// 9. The hit-or-stay card: average points gained by one more card, by number
+// cards held and hand total. Hands with a modifier or a Second Chance are left
+// out so the grid reads cleanly.
+{
+  const n = games(60000);
+  const BUCKET = 5;
+  const COLS = 13;
+  const rng = makeRng(SEED + 800);
+  const grid = Array.from({ length: 6 }, () => Array.from({ length: COLS }, () => ({ n: 0, ev: 0, risk: 0 })));
+  const on = (e, g) => {
+    if (e.t !== 'hit') return;
+    const p = g.players[e.seat];
+    if (p.count === 0 || p.second || p.x2 || p.plus) return;
+    const u = unseen(g);
+    const { gain, loss } = hitOdds(p, u.counts, u.n);
+    const cell = grid[p.count - 1][Math.min(COLS - 1, Math.floor(p.sum / BUCKET))];
+    cell.n++; cell.ev += gain - loss; cell.risk += e.risk;
+  };
+  for (let i = 0; i < n; i++) play(Array.from({ length: TABLE }, never), rng, on);
+  out.card = {
+    games: n, bucket: BUCKET, columns: COLS,
+    rows: grid.map((cells, i) => ({
+      held: i + 1,
+      cells: cells
+        .map((c, col) => ({ col, n: c.n, ev: c.n ? round(c.ev / c.n, 2) : 0, risk: c.n ? round(c.risk / c.n, 3) : 0 }))
+        .filter((c) => c.n >= 300),
+    })),
+  };
+}
+
 out.meta.unfinished = unfinished;
 out.meta.totalGames = out.sweep.games * out.sweep.rows.length
   + out.sameRule.games * out.sameRule.rows.length
   + out.league.games
   + out.caution.games * out.caution.rows.length
-  + out.mbti.games + out.duplicates.games + out.series.games;
+  + out.mbti.games + out.duplicates.games + out.series.games
+  + out.habits.games * out.habits.rows.length + out.card.games;
 mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../data/results.json', import.meta.url), `${JSON.stringify(out, null, 1)}\n`);
 console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s, unfinished games: ${unfinished}`);

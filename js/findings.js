@@ -2,9 +2,11 @@
 // which scripts/simulate.mjs writes, so the words cannot drift from the data.
 import { lineChart, barChart, esc } from './charts.js';
 import { TRAITS, CAUTION } from './strategies.js';
+import { loadResults } from './data.js';
 
-const INK = '#1f1b16';
-const ACCENT = '#d9480f';
+const INK = 'var(--bar)';
+const PLOT = 'var(--plot)';
+const ACCENT = 'var(--accent)';
 
 const pc = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
 const gap = (x) => (Math.abs(x) * 100).toFixed(1);
@@ -27,21 +29,9 @@ const finding = (n, title, body, lesson) => `
     <p class="lesson">${lesson}</p>
   </article>`;
 
-let data = null;
-
 export async function renderFindings(root) {
-  if (!data) {
-    root.innerHTML = '<p class="lede">Loading results...</p>';
-    try {
-      const res = await fetch('data/results.json');
-      if (!res.ok) throw new Error(res.statusText);
-      data = await res.json();
-    } catch {
-      root.innerHTML = '<p class="lede">The results file could not be loaded.</p>';
-      return;
-    }
-  }
-  const d = data;
+  const d = await loadResults(root);
+  if (!d) return;
   const league = Object.fromEntries(d.league.rows.map((r) => [r.id, r]));
   const sweep = Object.fromEntries(d.sweep.rows.map((r) => [r.limit, r]));
   const caution = Object.fromEntries(d.caution.rows.map((r) => [r.caution, r]));
@@ -60,7 +50,7 @@ export async function renderFindings(root) {
   root.innerHTML = `
     <h1>What ${(d.meta.totalGames / 1e6).toFixed(1)} million simulated games say</h1>
     <p class="lede">
-      Every chart here comes from the same rules engine that runs the Play tab. Each finding
+      Every chart here comes from the same rules engine that runs the live table. Each finding
       ends with the part that might be worth keeping once the cards are put away.
     </p>
 
@@ -208,7 +198,7 @@ function draw(d, { bestStop, bestCaution, league }) {
   const whole = (x) => `${Math.round(x * 100)}%`;
 
   lineChart(at('f-sweep'), [{
-    name: 'Points per round', color: INK,
+    name: 'Points per round', color: PLOT,
     points: d.sweep.rows.map((r) => [r.limit, r.pointsPerRound]),
   }], {
     title: 'Average points per round by banking point',
@@ -218,7 +208,7 @@ function draw(d, { bestStop, bestCaution, league }) {
   });
 
   lineChart(at('f-bust'), [{
-    name: 'Bust rate', color: INK,
+    name: 'Bust rate', color: PLOT,
     points: d.sweep.rows.map((r) => [r.limit, r.bustRate]),
   }], {
     title: 'Bust rate by banking point',
@@ -234,7 +224,7 @@ function draw(d, { bestStop, bestCaution, league }) {
 
   const label = (id, extra) => ({ x: league[id].pointsPerRound, y: league[id].rate, label: league[id].name, ...extra });
   lineChart(at('f-scatter'), [{
-    name: 'Rules', color: INK,
+    name: 'Rules', color: PLOT,
     points: d.league.rows.map((r) => [r.pointsPerRound, r.rate]),
   }], {
     title: 'Points per round against win rate',
@@ -251,7 +241,7 @@ function draw(d, { bestStop, bestCaution, league }) {
   });
 
   lineChart(at('f-caution'), [{
-    name: 'Win rate', color: INK,
+    name: 'Win rate', color: PLOT,
     points: d.caution.rows.map((r) => [r.caution, r.rate]),
   }], {
     title: 'Win rate by caution setting',
@@ -267,7 +257,7 @@ function draw(d, { bestStop, bestCaution, league }) {
   const hi = Math.max(...rates);
   at('f-types').innerHTML = `<div class="typegrid">${d.mbti.rows.map((r) => {
     const shade = 0.06 + 0.54 * ((r.rate - lo) / (hi - lo));
-    return `<div class="typecell" style="background:rgba(217,72,15,${shade.toFixed(2)})" title="${esc(r.blurb)}">
+    return `<div class="typecell" style="background:rgba(255,183,3,${shade.toFixed(2)})" title="${esc(r.blurb)}">
       <b>${r.type}</b><span>${pc(r.rate)}</span></div>`;
   }).join('')}</div>`;
 
@@ -284,7 +274,7 @@ function draw(d, { bestStop, bestCaution, league }) {
   barChart(at('f-letters'), swaps, { format: (v) => `+${(v * 100).toFixed(1)}` });
 
   lineChart(at('f-series'), [{
-    name: 'Chance of most wins', color: INK,
+    name: 'Chance of most wins', color: PLOT,
     points: d.series.rows.map((r) => [r.k, r.chance]),
   }], {
     title: 'Chance the better player has the most wins by series length',

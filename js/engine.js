@@ -47,6 +47,7 @@ export function createGame(strategies, rng) {
     rng,
     on: null, // optional listener: on(event, game)
     round: 0,
+    dealer: 0,
     deck: [],
     pos: 0,
     left: new Array(KINDS).fill(0), // cards still in the draw pile, by kind
@@ -56,7 +57,7 @@ export function createGame(strategies, rng) {
     players: strategies.map((strategy, seat) => ({
       seat, strategy, total: 0,
       mask: 0, count: 0, sum: 0, plus: 0, x2: false, second: false,
-      status: 'active', cards: [],
+      status: 'active', cards: [], bustedLast: false,
     })),
   };
   reshuffle(g);
@@ -76,6 +77,17 @@ function reshuffle(g) {
   }
   g.deck = deck;
   g.pos = 0;
+}
+
+// Branch into a different future from this exact moment: the cards still in
+// the draw pile are put in a new random order, and every later random choice
+// comes from the new generator. Everything already on the table is kept.
+export function forkDeck(g, rng) {
+  for (let i = g.deck.length - 1; i > g.pos; i--) {
+    const j = g.pos + Math.floor(rng() * (i - g.pos + 1));
+    const t = g.deck[i]; g.deck[i] = g.deck[j]; g.deck[j] = t;
+  }
+  g.rng = rng;
 }
 
 // Put a known sequence on top of the deck (tests).
@@ -104,11 +116,16 @@ export function unseen(g) {
 }
 
 // Chance the next card is a number this player already holds.
-export function bustChance(p, counts, n) {
-  if (p.second || n === 0) return 0;
+export function duplicateChance(p, counts, n) {
+  if (n === 0) return 0;
   let bad = 0;
   for (let c = 0; c <= 12; c++) if (p.mask & (1 << c)) bad += counts[c];
   return bad / n;
+}
+
+// A duplicate only busts a player who has no Second Chance to spend.
+export function bustChance(p, counts, n) {
+  return p.second ? 0 : duplicateChance(p, counts, n);
 }
 
 // x2 doubles the number cards only; the + cards and the Flip 7 bonus are added after.
@@ -201,8 +218,10 @@ export function dealTo(g, p, deferred = null) {
 export function playRound(g, dealer) {
   const n = g.players.length;
   g.round++;
+  g.dealer = dealer;
   g.roundOver = false;
   for (const p of g.players) {
+    p.bustedLast = p.status === 'busted';
     p.mask = 0; p.count = 0; p.sum = 0; p.plus = 0;
     p.x2 = false; p.second = false; p.status = 'active'; p.cards = [];
   }

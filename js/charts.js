@@ -1,4 +1,5 @@
-// Two small chart helpers: an SVG line chart and HTML bars. No dependencies.
+// Small chart helpers: an SVG line chart and HTML bars. No dependencies.
+// Colours are passed as CSS values, so theme variables such as var(--ink) work.
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
@@ -17,12 +18,13 @@ function niceTicks(min, max, target) {
 
 // series: [{ name, color, points: [[x, y], ...] }]
 // options: xLabel, yLabel, xFormat, yFormat, xTicks, xMin, xMax, yMin, yMax,
-//          logX, dots, lines (false for a scatter), refs: [{ y, label, side }],
-//          marks: [{ x, y, label, dx, dy, anchor }]
+//          logX, dots, lines (false for a scatter), legend (false to hide),
+//          refs: [{ y, label, side }], marks: [{ x, y, label, dx, dy, anchor }],
+//          cursor: x position of a vertical "now" line
 export function lineChart(el, series, o = {}) {
-  const W = Math.max(280, el.clientWidth || 640);
+  const W = Math.max(260, el.clientWidth || 640);
   const H = o.height ?? 260;
-  const m = { l: 54, r: 18, t: 18, b: 46 };
+  const m = { l: o.yLabel ? 54 : 40, r: 18, t: 18, b: o.xLabel ? 46 : 28 };
   const xs = series.flatMap((s) => s.points.map((p) => p[0]));
   const ys = series.flatMap((s) => s.points.map((p) => p[1]));
   const refs = o.refs ?? [];
@@ -55,13 +57,20 @@ export function lineChart(el, series, o = {}) {
         ? `<text class="reflabel" x="${m.l + 4}" y="${Y(r.y) - 5}">${esc(r.label)}</text>`
         : `<text class="reflabel" x="${W - m.r}" y="${Y(r.y) - 5}" text-anchor="end">${esc(r.label)}</text>`);
   }
+  if (o.cursor !== undefined) {
+    svg += `<line class="cursor" x1="${X(o.cursor)}" x2="${X(o.cursor)}" y1="${m.t}" y2="${H - m.b}"/>`;
+  }
   for (const s of series) {
     if (s.points.length === 0) continue;
     if (o.lines !== false) {
       const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
-      svg += `<path class="line" d="${d}" stroke="${s.color}"/>`;
+      svg += `<path class="line" d="${d}" style="stroke:${s.color}"/>`;
     }
-    if (o.dots) for (const p of s.points) svg += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${o.lines === false ? 4 : 3}" fill="${s.color}"/>`;
+    if (o.dots) for (const p of s.points) svg += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${o.lines === false ? 4 : 3}" style="fill:${s.color}"/>`;
+    if (o.endDots) {
+      const p = s.points.at(-1);
+      svg += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" style="fill:${s.color}"/>`;
+    }
   }
   for (const k of o.marks ?? []) {
     svg += `<circle class="mark" cx="${X(k.x)}" cy="${Y(k.y)}" r="7"/>`
@@ -69,7 +78,7 @@ export function lineChart(el, series, o = {}) {
   }
   svg += '</svg>';
 
-  const legend = series.length > 1
+  const legend = series.length > 1 && o.legend !== false
     ? `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`
     : '';
   el.innerHTML = legend + svg;
@@ -90,4 +99,21 @@ export function barChart(el, rows, o = {}) {
     </div>`).join('');
   const key = o.ref ? `<div class="bar-key"><i class="bar-ref"></i>${esc(o.ref.label)}</div>` : '';
   el.innerHTML = `<div class="bars">${body}</div>${key}`;
+}
+
+// Bars that grow left or right from a centre line.
+// rows: [{ label, note, value }]; options: format, max
+export function divergingBars(el, rows, o = {}) {
+  const format = o.format ?? String;
+  const max = o.max ?? Math.max(...rows.map((r) => Math.abs(r.value))) * 1.1;
+  el.innerHTML = `<div class="bars">${rows.map((r) => {
+    const width = `${((Math.abs(r.value) / max) * 50).toFixed(2)}%`;
+    const side = r.value < 0 ? `right:50%;width:${width}` : `left:50%;width:${width}`;
+    return `
+      <div class="bar-row wide">
+        <div class="bar-label">${esc(r.label)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</div>
+        <div class="bar-track split"><i class="bar-fill ${r.value < 0 ? 'neg' : 'pos'}" style="${side}"></i></div>
+        <div class="bar-value ${r.value < 0 ? 'neg' : 'pos'}">${esc(format(r.value))}</div>
+      </div>`;
+  }).join('')}</div>`;
 }

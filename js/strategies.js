@@ -1,6 +1,6 @@
 import {
   FULL_DECK, X2, PLUS, FREEZE, FLIP7_BONUS, TARGET,
-  plusValue, handScore, unseen, bustChance,
+  plusValue, handScore, unseen, bustChance, duplicateChance,
 } from './engine.js';
 
 // ---- Odds -----------------------------------------------------------------
@@ -26,14 +26,6 @@ export function freshDeckFor(p) {
   const counts = FULL_DECK.slice();
   for (const c of p.cards) counts[c]--;
   return { counts, n: counts.reduce((a, b) => a + b, 0) };
-}
-
-// caution > 1 makes a bust weigh more than an equal gain; < 1 the reverse.
-// A Second Chance makes the next card free, so it is always taken.
-function wantsHit(p, view, caution = 1) {
-  if (p.second) return true;
-  const { gain, loss } = hitOdds(p, view.counts, view.n);
-  return gain > caution * loss;
 }
 
 // Final-round logic. Returns true/false when the scoreboard settles the
@@ -103,33 +95,174 @@ export const gentle = {
   gift: (g, me, takers) => maxBy(g, takers, handScore),
 };
 
+// ---- Profiles -------------------------------------------------------------
+// Every player, from "Stay at 25" to a typed-in personality, is one of these.
+// It is plain JSON, so it can be sent to the web worker.
+
+export const DEFAULT_PROFILE = {
+  stop: 'odds',        // 'odds' | 'points' | 'cards' | 'risk' | 'never' | 'coin'
+  limit: 0,            // points, cards or percent, for the rules that need one
+  caution: 1,          // odds rule: weight of a bust against an equal gain
+  counts: false,       // tracks every card played, or assumes a full deck
+  scoreboard: false,   // plays the scoreboard in the final round
+  actions: 'ruthless', // 'ruthless' | 'gentle'
+  tilt: null,          // 'bolder' | 'careful' in the round after a bust
+  comeback: false,     // bolder when well behind, more careful when well ahead
+  chase7: false,       // cannot stop with five or more number cards
+};
+
+// Mood multiplies caution: below 1 is bolder, above 1 more careful.
+export const MOOD = { bolder: 0.6, careful: 1.6, behind: 0.7, ahead: 1.3, gap: 30 };
+export const CHASE_FROM = 5;
+
+function mood(g, p, pr) {
+  let f = 1;
+  if (pr.tilt && p.bustedLast) f *= MOOD[pr.tilt];
+  if (pr.comeback) {
+    let best = -Infinity;
+    for (const q of g.players) if (q !== p && q.total > best) best = q.total;
+    const lead = p.total - best;
+    if (lead <= -MOOD.gap) f *= MOOD.behind;
+    else if (lead >= MOOD.gap) f *= MOOD.ahead;
+  }
+  return f;
+}
+
+const viewOf = (g, p, pr) => (pr.counts ? unseen(g) : freshDeckFor(p));
+// A card limit cannot be scaled smoothly, so mood moves it by one card.
+const cardLimit = (limit, f) => limit + (f < 1 ? 1 : f > 1 ? -1 : 0);
+
+// True to hit. This runs millions of times in a batch, so it allocates as
+// little as it can; explainer() below gives the same answer with the reasons.
+function decider(pr) {
+  const moody = Boolean(pr.tilt || pr.comeback);
+  return (g, p) => {
+    if (pr.scoreboard) {
+      const call = scoreboardCall(g, p);
+      if (call !== null) return call;
+    }
+    if (pr.stop === 'coin') return g.rng() < 0.5;
+    if (pr.stop === 'never') return true;
+    if (pr.chase7 && p.count >= CHASE_FROM) return true;
+    const f = moody ? mood(g, p, pr) : 1;
+    switch (pr.stop) {
+      case 'points': return p.second || handScore(p) < pr.limit / f;
+      case 'cards': return p.second || p.count < cardLimit(pr.limit, f);
+      case 'risk': {
+        const u = viewOf(g, p, pr);
+        return bustChance(p, u.counts, u.n) <= pr.limit / 100 / f;
+      }
+      default: {
+        // A Second Chance makes the next card free, so it is always taken.
+        if (p.second) return true;
+        const u = viewOf(g, p, pr);
+        const { gain, loss } = hitOdds(p, u.counts, u.n);
+        return gain > pr.caution * f * loss;
+      }
+    }
+  };
+}
+
+// The same decision as decider(), with what the player is looking at. `hit`
+// is null only for the coin flipper, whose choice is not knowable in advance.
+function explainer(pr) {
+  return (g, p) => {
+    const u = viewOf(g, p, pr);
+    const out = {
+      hit: null, rule: pr.stop, note: '',
+      believed: duplicateChance(p, u.counts, u.n), // the bust risk this player thinks they face
+      mood: 1, have: 0, need: 0, gain: 0, loss: 0, weight: 0,
+    };
+    const say = (rule, hit, note) => Object.assign(out, { rule, hit, note });
+    if (pr.scoreboard) {
+      const call = scoreboardCall(g, p);
+      if (call === true) return say('scoreboard', true, 'A rival has banked a winning score, so stopping now loses.');
+      if (call === false) return say('scoreboard', false, 'The game is already won, so another card can only hurt.');
+    }
+    if (pr.stop === 'coin') return say('coin', null, 'Flips a coin.');
+    if (pr.stop === 'never') return say('never', true, 'Never stops.');
+    if (pr.chase7 && p.count >= CHASE_FROM) return say('chase7', true, 'Too close to Flip 7 to stop.');
+    const f = mood(g, p, pr);
+    out.mood = f;
+    const free = p.second ? ' Holding a Second Chance, so this card is free.' : '';
+    if (pr.stop === 'points') {
+      out.have = handScore(p); out.need = pr.limit / f;
+      return say('points', p.second || out.have < out.need, `Banks at ${Math.round(out.need)} points.${free}`);
+    }
+    if (pr.stop === 'cards') {
+      out.have = p.count; out.need = cardLimit(pr.limit, f);
+      return say('cards', p.second || out.have < out.need, `Banks at ${out.need} number cards.${free}`);
+    }
+    if (pr.stop === 'risk') {
+      out.have = bustChance(p, u.counts, u.n); out.need = pr.limit / 100 / f;
+      return say('risk', out.have <= out.need, `Hits while the risk is ${Math.round(out.need * 100)}% or less.${free}`);
+    }
+    const { gain, loss } = hitOdds(p, u.counts, u.n);
+    Object.assign(out, { gain, loss, weight: pr.caution * f });
+    return say('odds', p.second || gain > out.weight * loss, free.trim());
+  };
+}
+
+export function fromProfile(spec, meta = {}) {
+  const profile = { ...DEFAULT_PROFILE, ...spec };
+  return {
+    id: meta.id ?? 'custom',
+    name: meta.name ?? 'Custom',
+    blurb: meta.blurb ?? describe(profile).join(' · '),
+    profile,
+    ...(profile.actions === 'gentle' ? gentle : ruthless),
+    decide: decider(profile),
+    explain: explainer(profile),
+  };
+}
+
+// Short labels for what a profile does, in a fixed order.
+export function describe(pr) {
+  const out = [];
+  const lean = (c) => (c < 0.55 ? 'Reckless' : c < 0.95 ? 'Leans bold' : c <= 1.05 ? 'Plays it even' : c < 2 ? 'Leans careful' : 'Very careful');
+  if (pr.stop === 'points') out.push(`Banks at ${pr.limit} points`);
+  else if (pr.stop === 'cards') out.push(`Banks at ${pr.limit} cards`);
+  else if (pr.stop === 'risk') out.push(`Hits up to ${pr.limit}% risk`);
+  else if (pr.stop === 'never') out.push('Never stops');
+  else if (pr.stop === 'coin') out.push('Flips a coin');
+  else out.push(lean(pr.caution));
+  if (pr.stop === 'odds' || pr.stop === 'risk') out.push(pr.counts ? 'Counts cards' : 'Goes on full-deck odds');
+  out.push(pr.scoreboard ? 'Watches the scoreboard' : 'Plays own hand');
+  out.push(pr.actions === 'gentle' ? 'Gentle' : 'Ruthless');
+  if (pr.tilt === 'bolder') out.push('Tilts after a bust');
+  if (pr.tilt === 'careful') out.push('Gun-shy after a bust');
+  if (pr.comeback) out.push('Presses when behind');
+  if (pr.chase7) out.push('Chases Flip 7');
+  return out;
+}
+
 // ---- Plain rules ----------------------------------------------------------
 // All of them use ruthless targeting, so they differ only in when they stop.
 
-const rule = (id, name, blurb, decide) => ({ id, name, blurb, ...ruthless, decide });
+const rule = (id, name, blurb, spec) => fromProfile(spec, { id, name, blurb });
 
 export const points = (limit) => rule(
   `points-${limit}`, `Stay at ${limit}`,
   `Banks as soon as the hand is worth ${limit} points or more.`,
-  (g, p) => p.second || handScore(p) < limit,
+  { stop: 'points', limit },
 );
 
 export const cards = (limit) => rule(
   `cards-${limit}`, `Stay at ${limit} cards`,
   `Banks after ${limit} number cards, whatever they are.`,
-  (g, p) => p.second || p.count < limit,
+  { stop: 'cards', limit },
 );
 
 export const riskCap = (percent) => rule(
   `risk-${percent}`, `${percent}% risk cap`,
   `Hits while the chance of busting is ${percent}% or less.`,
-  (g, p) => { const u = unseen(g); return bustChance(p, u.counts, u.n) <= percent / 100; },
+  { stop: 'risk', limit: percent, counts: true },
 );
 
 export const odds = () => rule(
   'odds', 'Odds player',
   'Hits when one more card gains points on average. Does not track played cards.',
-  (g, p) => wantsHit(p, freshDeckFor(p)),
+  {},
 );
 
 // caution is passed in hundredths so the id stays a plain string.
@@ -137,26 +270,18 @@ export const counter = (caution100 = 100) => rule(
   caution100 === 100 ? 'counter' : `counter-${caution100}`,
   caution100 === 100 ? 'Card counter' : `Card counter (caution ${caution100 / 100})`,
   'Same maths as the odds player, but tracks every card that has been played.',
-  (g, p) => wantsHit(p, unseen(g), caution100 / 100),
+  { counts: true, caution: caution100 / 100 },
 );
 
 export const watcher = () => rule(
   'watcher', 'Scoreboard watcher',
   'A card counter who also plays the scoreboard in the final round.',
-  (g, p) => scoreboardCall(g, p) ?? wantsHit(p, unseen(g)),
+  { counts: true, scoreboard: true },
 );
 
-export const never = () => rule(
-  'never', 'Never stays',
-  'Flip 7 or bust, every round.',
-  () => true,
-);
+export const never = () => rule('never', 'Never stays', 'Flip 7 or bust, every round.', { stop: 'never' });
 
-export const coin = () => rule(
-  'coin', 'Coin flipper',
-  'Heads hit, tails stay.',
-  (g) => g.rng() < 0.5,
-);
+export const coin = () => rule('coin', 'Coin flipper', 'Heads hit, tails stay.', { stop: 'coin' });
 
 export const plainRules = () => [
   watcher(), counter(), odds(), riskCap(20), riskCap(30),
@@ -189,27 +314,22 @@ export const MBTI_TYPES = [
   'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ',
 ];
 
-export function persona(type) {
-  const [ei, sn, tf, jp] = type;
-  const caution = CAUTION[jp];
-  return {
-    id: type,
-    name: type,
-    blurb: [...type].map((l) => TRAITS[l].short).join(' · '),
-    ...(tf === 'T' ? ruthless : gentle),
-    decide(g, p) {
-      if (ei === 'E') {
-        const call = scoreboardCall(g, p);
-        if (call !== null) return call;
-      }
-      return wantsHit(p, sn === 'S' ? unseen(g) : freshDeckFor(p), caution);
-    },
-  };
-}
+export const mbtiProfile = ([ei, sn, tf, jp]) => ({
+  scoreboard: ei === 'E',
+  counts: sn === 'S',
+  actions: tf === 'T' ? 'ruthless' : 'gentle',
+  caution: CAUTION[jp],
+});
+
+export const persona = (type) => fromProfile(mbtiProfile(type), {
+  id: type,
+  name: type,
+  blurb: [...type].map((l) => TRAITS[l].short).join(' · '),
+});
 
 export const personas = () => MBTI_TYPES.map(persona);
 
-// Rebuild a strategy from its id (the web worker only receives ids).
+// Rebuild a named strategy from its id.
 export function fromId(id) {
   if (MBTI_TYPES.includes(id)) return persona(id);
   const [kind, arg] = id.split('-');
@@ -226,3 +346,4 @@ export function fromId(id) {
     default: throw new Error(`Unknown strategy: ${id}`);
   }
 }
+

@@ -3,72 +3,113 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Flip 7 Lab</title>
-  <meta name="description" content="Watch MBTI personalities play the card game Flip 7, and see what millions of simulated games say about when to stop.">
+  <meta name="description" content="Describe how each player thinks, watch them play the card game Flip 7, and see every probability move card by card. Plus a strategy playbook from six million simulated games.">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#play">Flip 7 Lab</a>
+    <a class="brand" href="#play"><span class="logo">7</span>Flip 7 Lab</a>
     <nav>
-      <a href="#play" data-view="play">Play a game</a>
-      <a href="#findings" data-view="findings">What the simulations say</a>
+      <a href="#play" data-view="play">Live table</a>
+      <a href="#playbook" data-view="playbook">Playbook</a>
+      <a href="#findings" data-view="findings">Findings</a>
     </nav>
   </header>
 
   <main>
     <section id="play" class="view">
-      <h1>Seat some personalities and deal</h1>
-      <p class="lede">
-        Flip 7 is a press-your-luck card game: keep flipping number cards for points, but flip a
-        number you already hold and you score nothing for the round. First past 200 wins. Pick who
-        sits at the table, then watch one game or run thousands.
-      </p>
-
-      <div id="seats" class="seats"></div>
-      <div class="actions">
-        <button id="deal" class="primary" type="button">Play one game</button>
-        <button id="batch" type="button">Run 5,000 games</button>
-        <span class="spacer"></span>
-        <button id="add" class="quiet" type="button">Add a player</button>
-        <button id="shuffle" class="quiet" type="button">Random personalities</button>
+      <div class="hero">
+        <h1>Describe the players. <em>Watch the odds move.</em></h1>
+        <p class="lede">
+          Flip 7 is a press-your-luck card game: keep flipping number cards for points, but flip a
+          number you already hold and the round is worth nothing. First past 200 wins. Write how
+          each player thinks, and every chart below follows the game card by card.
+        </p>
       </div>
 
-      <div id="game" class="panel" hidden>
-        <p id="narration" class="narration" aria-live="polite"></p>
-        <div class="controls">
-          <button id="toggle" type="button">Pause</button>
-          <button id="step" type="button">Next step</button>
-          <button id="skip" type="button">Skip to the end</button>
-          <label>Speed
-            <select id="speed">
-              <option value="1100">Slow</option>
-              <option value="500" selected>Normal</option>
-              <option value="120">Fast</option>
-            </select>
-          </label>
+      <div class="section-head">
+        <h2>The players</h2>
+        <div class="actions">
+          <button id="add" type="button">Add a player</button>
+          <button id="shuffle" type="button">Shuffle personalities</button>
         </div>
-        <div id="players" class="players"></div>
-        <h3>Score after each round</h3>
-        <div id="race" class="chart"></div>
       </div>
-
-      <div id="batch-out" class="panel" hidden>
-        <h3>Share of games won at this table</h3>
-        <div id="batch-bars"></div>
-        <p id="batch-note" class="caption"></p>
-      </div>
-
-      <h2>What each letter does</h2>
-      <p>
-        Each MBTI letter switches exactly one behaviour, so the sixteen types are the sixteen
-        combinations of four switches. It is a caricature for a card game, not a claim about
-        real people.
+      <div id="seats" class="seats"></div>
+      <p class="fine">
+        Descriptions are matched against a list of phrases in your browser. No AI model reads them.
+        A gold tag came from your words, shown in quotes. A grey tag is a default.
       </p>
-      <div id="traits" class="traits"></div>
+
+      <div class="stage">
+        <div class="col">
+          <div class="panel felt">
+            <p id="narration" class="narration" aria-live="polite"></p>
+            <div class="controls">
+              <button id="toggle" class="primary" type="button">Pause</button>
+              <button id="back" type="button">Back</button>
+              <button id="step" type="button">Next</button>
+              <button id="skip" type="button">To the end</button>
+              <button id="deal" type="button">New deal</button>
+              <label>Speed
+                <select id="speed">
+                  <option value="1200">Slow</option>
+                  <option value="550" selected>Normal</option>
+                  <option value="140">Fast</option>
+                </select>
+              </label>
+            </div>
+            <div class="scrub">
+              <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Position in the game">
+              <span id="where"></span>
+            </div>
+            <div id="players" class="players"></div>
+            <p class="fine">Select a player to keep the odds panels on them.</p>
+          </div>
+
+          <div class="panel">
+            <h3>Score after each round</h3>
+            <div id="race" class="chart"></div>
+          </div>
+
+          <div class="panel">
+            <h3>This table over 5,000 games</h3>
+            <div id="batch-bars"></div>
+            <p id="batch-note" class="fine"></p>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="panel">
+            <h3>Who wins from here</h3>
+            <div id="win-now"></div>
+            <h4>Chance of winning, through the game</h4>
+            <div id="win-line" class="chart"></div>
+            <p id="win-note" class="fine"></p>
+          </div>
+
+          <div class="panel">
+            <div class="focus-head">
+              <h3><i id="focus-dot" class="dot"></i><span id="focus-name"></span></h3>
+              <span id="focus-mode" class="fine"></span>
+              <button id="unpin" class="quiet" type="button" hidden>Follow the action</button>
+            </div>
+            <h4 id="call-title">The call</h4>
+            <div id="call"></div>
+            <h4>What the next card would do</h4>
+            <div id="next"></div>
+            <div id="ladder-box">
+              <h4>If they never stopped</h4>
+              <div id="ladder"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="findings" class="view" hidden></section>
+    <section id="playbook" class="view prose" hidden></section>
+    <section id="findings" class="view prose" hidden></section>
   </main>
 
   <footer>

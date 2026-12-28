@@ -1,13 +1,13 @@
 // Runs a batch of games off the main thread and reports progress as it goes.
 import { playGame, makeRng } from './engine.js';
-import { fromId } from './strategies.js';
+import { fromProfile } from './strategies.js';
 
 const CHUNK = 250;
 
-self.onmessage = ({ data: { ids, games, seed } }) => {
-  const table = ids.map(fromId);
+self.onmessage = ({ data: { profiles, games, seed } }) => {
+  const table = profiles.map((profile) => fromProfile(profile));
   const rng = makeRng(seed);
-  const wins = new Array(ids.length).fill(0);
+  const wins = new Array(table.length).fill(0);
   let rounds = 0;
   let done = 0;
   while (done < games) {
